@@ -1,3 +1,4 @@
+import { Architecture, Signature } from "./Notebook";
 import Link from "next/link";
 import type { ProjectMeta } from "@/lib/projects";
 import type { MarkdocStoryParts } from "@/lib/markdoc";
@@ -114,6 +115,7 @@ export function CaseStudy({ meta, next, story }: CaseStudyProps) {
               </figure>
             )}
 
+            {meta.slug === "prompt-to-product-agent-platform" && <Architecture />}
             <div className="case-body reveal">
               <div className="prose case-prose">{story.before}</div>
             </div>
@@ -186,6 +188,7 @@ export function CaseStudy({ meta, next, story }: CaseStudyProps) {
               </section>
             )}
 
+            <Signature />
             {next && (
               <Link href={`/work/${next.slug}`} className="case-next reveal">
                 <span className="eyebrow">next field note →</span>

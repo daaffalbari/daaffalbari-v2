@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Playground, PullQuote } from "./Notebook";
 import { CommandPalette } from "@/components/CommandPalette";
 import { Chatbot } from "@/components/Chatbot";
 import {
@@ -39,10 +40,12 @@ export function HomeClient({
       />
 
       <main>
-        <Hero onOpenChat={() => setIsChatOpen(true)} />
+        <Hero />
+        <Projects projects={projects} />
+        <Playground onOpenChat={() => setIsChatOpen(true)} />
         <About />
         <JournalTimeline projects={projects} />
-        <Projects projects={projects} />
+        <PullQuote />
         <Achievements />
         <Blog cmsPosts={cmsPosts} />
         <Contact />

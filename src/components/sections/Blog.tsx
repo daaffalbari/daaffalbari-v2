@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Lessons } from "../Notebook";
 import Link from "next/link";
 import {
   getMediumPosts,
@@ -51,9 +52,9 @@ export function Blog({ cmsPosts }: { cmsPosts: PostListItem[] }) {
     <section id="notes" className="chapter chapter--notes">
       <div className="page">
         <header className="section-head reveal">
-          <p className="eyebrow">05 · notes from the desk</p>
+          <p className="eyebrow">06 · notes from the desk</p>
           <h2 className="section-title">
-            Things I figured out <em>the hard way</em>.
+            Things I learned <em>the hard way</em>.
             <Underline className="section-title__underline" />
           </h2>
           <p className="standfirst section-head__standfirst">
@@ -63,6 +64,7 @@ export function Blog({ cmsPosts }: { cmsPosts: PostListItem[] }) {
           </p>
         </header>
 
+        <Lessons />
         <SpiralDoodle className="doodle notes__doodle" data-parallax="0.04" />
 
         {isLoading && posts.length === 0 ? (

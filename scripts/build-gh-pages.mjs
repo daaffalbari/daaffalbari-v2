@@ -13,6 +13,9 @@ import { fileURLToPath } from "node:url";
 import yaml from "yaml";
 import Markdoc from "@markdoc/markdoc";
 import ts from "typescript";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { bindWalkthroughs, trackReading } from "../src/lib/notebook-motion.mjs";
 import { researchVisualConfig } from "../src/lib/research-visuals.mjs";
 import { getProjectStartingPoints, groupProjectsByTopic } from "../src/lib/project-topics.mjs";
 
@@ -87,20 +90,24 @@ function relUrl(url, root) {
 
 /* ──── read data.ts through the TypeScript compiler ─────────────────── */
 
-function loadData() {
-  const src = fs.readFileSync(path.join(ROOT, "src/lib/data.ts"), "utf8");
+function loadSource(fileName) {
+  const src = fs.readFileSync(path.join(ROOT, fileName), "utf8");
   const js = ts.transpileModule(src, {
+    fileName,
     compilerOptions: {
+      jsx: ts.JsxEmit.React,
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2020,
     },
   }).outputText;
   const mod = { exports: {} };
-  new Function("exports", "module", js)(mod.exports, mod);
+  new Function("exports", "module", "React", js)(mod.exports, mod, React);
   return mod.exports;
 }
 
-const data = loadData();
+const data = loadSource("src/lib/data.ts");
+const notebook = loadSource("src/components/Notebook.tsx");
+const render = (Component, props) => renderToStaticMarkup(React.createElement(Component, props));
 
 /* ──── read .mdoc content ───────────────────────────────────────────── */
 
@@ -297,7 +304,6 @@ const star = (cls = "", parallax = "") => `<svg viewBox="0 0 32 32" class="${cls
 const spark = (cls = "", parallax = "") => `<svg viewBox="0 0 32 32" class="${cls}" ${svgBase}${parallax ? ` data-parallax="${parallax}"` : ""}><path d="M16 4v24M5.5 9.5l21 13M26.5 9.5l-21 13" stroke-width="1.6"/></svg>`;
 const squiggle = (cls = "") => `<svg viewBox="0 0 180 18" preserveAspectRatio="none" class="${cls}" ${svgBase}><path d="M3 10c12-9 22 7 34-1s19-7 31 1 22 7 34-1 19-7 31 1 22 8 44 0" stroke-width="1.6"/></svg>`;
 const spiral = (cls = "", parallax = "") => `<svg viewBox="0 0 64 64" class="${cls}" ${svgBase}${parallax ? ` data-parallax="${parallax}"` : ""}><path d="M33 31c0-4-5-5-8-2-4 4-2 11 4 13 7 2 13-3 14-10 1-9-8-16-17-14-10 2-16 12-13 22 3 9 12 14 22 12" stroke-width="1.5"/></svg>`;
-const arrow = (cls = "", parallax = "") => `<svg viewBox="0 0 96 56" class="${cls}" ${svgBase}${parallax ? ` data-parallax="${parallax}"` : ""}><path d="M5 8c18 3 33 11 47 22 7 6 12 13 18 20" stroke-width="1.7"/><path d="M52 49c7-2 15-4 22-5M66 34c3 5 5 10 8 15" stroke-width="1.7"/></svg>`;
 const coffee = (cls = "", parallax = "") => `<svg viewBox="0 0 72 64" class="${cls}" ${svgBase}${parallax ? ` data-parallax="${parallax}"` : ""}><path d="M16 27h34v15c0 7-6 11-14 11h-6c-8 0-14-4-14-11z" stroke-width="1.7"/><path d="M50 31h5c6 0 8 4 8 8s-3 8-9 8h-4" stroke-width="1.7"/><path d="M12 57h44M25 19c-3-4 2-6 0-10M36 19c-3-4 2-6 0-10M46 19c-2-4 2-6 1-10" stroke-width="1.4" opacity="0.75"/></svg>`;
 const clip = (cls = "") => `<svg viewBox="0 0 32 72" class="${cls}" ${svgBase}><path d="M21 17v35c0 7-5 11-10 10-6-1-7-7-7-13V13C4 6 11 3 17 6c3 2 4 5 4 9v37c0 4-3 7-7 7s-6-4-6-8V18" stroke-width="1.5"/></svg>`;
 const curlArrow = (cls = "", parallax = "") => `<svg viewBox="0 0 120 48" class="${cls}" ${svgBase}${parallax ? ` data-parallax="${parallax}"` : ""}><path d="M4 12c18-10 42-8 58 5 8 6 13 14 22 20" stroke-width="1.6"/><path d="M69 37c6-1 11-1 16-1M78 28c3 3 5 6 7 9" stroke-width="1.6"/></svg>`;
@@ -364,8 +370,9 @@ const themeScript = `(function(){try{var stored=localStorage.getItem('theme');va
 
 function header(root, isHome = false) {
   const nav = [
-    ["story", "the story"],
     ["work", "work"],
+    ["playground", "playground"],
+    ["story", "the story"],
     ["notes", "notes"],
     ["contact", "say hi"],
   ];
@@ -597,16 +604,17 @@ function renderHome(projects, posts, mediumPosts) {
       <p class="eyebrow reveal">field notebook · vol. 02 · Bandung, Indonesia</p>
       <h1 class="cover__title reveal" style="transition-delay:70ms">
         <span class="cover__hello">Hi, I&apos;m Daffa.</span>
-        <span class="cover__line">I make AI feel less like <span class="marker">magic</span>,</span>
-        <span class="cover__line">more like a <span class="marker marker--blue">helpful friend</span>.</span>
+        <span class="cover__line">I build AI</span>
+        <span class="cover__line">that people</span>
+        <span class="cover__line marker">actually use.</span>
         ${underline("cover__underline")}
       </h1>
       <p class="cover__lede reveal" style="transition-delay:140ms">
-        AI engineer &amp; LLM specialist. I build the frameworks, RAG pipelines, and quiet infrastructure teams actually rely on — currently with <strong>PT. Indonesia Indicator</strong>.
+        I’m an AI engineer at <strong>PT. Indonesia Indicator</strong>. I build tools that turn a brief into an app and help people trace an answer back to its sources.
       </p>
       <div class="cover__actions reveal" style="transition-delay:210ms">
-        <a href="#story" class="hand-link cover__main-link">read the story <span aria-hidden="true">↓</span></a>
-        <a href="#contact" class="journal-btn">say hi <span aria-hidden="true">→</span></a>
+        <a href="#work" class="journal-btn">explore my work <span aria-hidden="true">↓</span></a>
+        <a href="#contact" class="hand-link cover__main-link">say hi <span aria-hidden="true">→</span></a>
       </div>
       <div class="cover__meta reveal" style="transition-delay:280ms">
         <span>find me:</span>
@@ -626,15 +634,11 @@ function renderHome(projects, posts, mediumPosts) {
         <div class="taped-photo__frame">
           <img src="images/profile/daffa_portrait.jpg" alt="Daffa Albari and his cat, illustrated in blue halftone" class="taped-photo__img" />
         </div>
+        ${render(notebook.PortraitInk)}
         <figcaption class="taped-photo__caption">${clip("taped-photo__clip")} me, probably overthinking a prompt</figcaption>
         ${spark("doodle taped-photo__spark")}
       </figure>
-      <div class="sticky-note cover__note" data-parallax="0.075">
-        <span class="tape tape--note" aria-hidden="true"></span>
-        <p>currently:</p>
-        <p>making AI <span class="scribble-word">cheaper</span> and a little more reliable.</p>
-      </div>
-      ${arrow("doodle cover__arrow", "0.05")}
+      ${render(notebook.CoverNote)}
       ${star("doodle cover__star", "0.09")}
       ${spiral("doodle cover__spiral", "0.045")}
       ${spark("doodle cover__spark", "0.06")}
@@ -649,7 +653,7 @@ function renderHome(projects, posts, mediumPosts) {
   const about = `<section id="about" class="chapter chapter--about">
   <div class="page">
     <header class="section-head reveal">
-      <p class="eyebrow">01 · before the timeline</p>
+      <p class="eyebrow">03 · before the timeline</p>
       <h2 class="section-title">A short page about the person <em>holding the pen</em>.${underline("section-title__underline")}</h2>
     </header>
     <div class="about__grid">
@@ -692,7 +696,7 @@ function renderHome(projects, posts, mediumPosts) {
   const timeline = `<section id="story" class="chapter chapter--story">
   <div class="page">
     <header class="section-head section-head--story reveal">
-      <p class="eyebrow">02 · the journey, one page at a time</p>
+      <p class="eyebrow">04 · the journey, one page at a time</p>
       <div class="story-head">
         <h2 class="section-title story-title">How I got <em>here</em>.${underline("section-title__underline")}</h2>
         <p class="story-head__note">psst! I was doing AI before it was cool${curlArrow("story-head__arrow")}</p>
@@ -742,9 +746,10 @@ function renderHome(projects, posts, mediumPosts) {
               : ""
           }
         </div>
-        <div class="milestone__art" aria-hidden="true" data-parallax="0.02">
-          ${milestoneArt[m.art]}
-        </div>
+        <details class="milestone__art" data-parallax="0.02">
+          <summary>${milestoneArt[m.art]}<span>margin note</span></summary>
+          <p>${esc(notebook.artNotes[m.art])}</p>
+        </details>
       </li>`;
         })
         .join("\n      ")}
@@ -753,27 +758,13 @@ function renderHome(projects, posts, mediumPosts) {
 </section>`;
 
   const featured = getProjectStartingPoints(projects);
-  const projectsSection = `<section id="work" class="chapter chapter--work">
-  <div class="page">
-    <header class="section-head reveal">
-      <p class="eyebrow">03 · selected field notes</p>
-      <h2 class="section-title">Projects, with the <em>messy parts</em> left in.${underline("section-title__underline")}</h2>
-      <p class="standfirst section-head__standfirst">Three case studies across agent systems, social media research, and applied ML.</p>
-    </header>
-    <div class="projects-stack">
-      ${featured.map((p, index) => projectCardHtml(p, index, "work/")).join("\n      ")}
-    </div>
-    <div class="projects-foot reveal">
-      <a href="work/index.html" class="hand-link project-note__link">browse all ${projects.length} projects by topic <span aria-hidden="true">→</span></a>
-      <p class="chapter-footnote">more experiments and half-finished ideas live on <a href="https://github.com/daaffalbari" target="_blank" rel="noopener noreferrer" class="lnk">GitHub →</a></p>
-    </div>
-  </div>
-</section>`;
+  const projectsSection = render(notebook.FeaturedWork, { featured, count: projects.length, root: "" });
+  const playground = render(notebook.Playground, { root: "", searchProjects: projects });
 
   const achievements = `<section id="achievements" class="chapter chapter--stamps">
   <div class="page">
     <header class="section-head reveal">
-      <p class="eyebrow">04 · margin notes</p>
+      <p class="eyebrow">05 · margin notes</p>
       <h2 class="section-title">A few <em>stamps</em> in the notebook.${underline("section-title__underline")}</h2>
       <p class="standfirst section-head__standfirst">Competitions and certifications that taught me to ship under pressure — and to explain my choices without hiding behind jargon.</p>
     </header>
@@ -819,10 +810,11 @@ function renderHome(projects, posts, mediumPosts) {
   const notes = `<section id="notes" class="chapter chapter--notes">
   <div class="page">
     <header class="section-head reveal">
-      <p class="eyebrow">05 · notes from the desk</p>
-      <h2 class="section-title">Things I figured out <em>the hard way</em>.${underline("section-title__underline")}</h2>
+      <p class="eyebrow">06 · notes from the desk</p>
+      <h2 class="section-title">Things I learned <em>the hard way</em>.${underline("section-title__underline")}</h2>
       <p class="standfirst section-head__standfirst">Field notes from shipping models, agents, and the messy infrastructure underneath — written here, some cross-posted from Medium.</p>
     </header>
+    ${render(notebook.Lessons)}
     ${spiral("doodle notes__doodle", "0.04")}
     ${
       allPosts.length
@@ -852,7 +844,7 @@ function renderHome(projects, posts, mediumPosts) {
   <div class="page">
     <div class="closing-note note-card reveal">
       <span class="tape tape--top" aria-hidden="true"></span>
-      <p class="eyebrow">06 · the last page (for now)</p>
+      <p class="eyebrow">07 · the last page (for now)</p>
       <h2 class="closing-note__title">Write to me — <em>I read everything</em>.${underline("closing-note__underline")}</h2>
       <p class="closing-note__lede">I&apos;m up for full-time roles, contract work, advisory, or a good long conversation about where AI is going wrong. Email is the fastest path to my inbox.</p>
       <div class="closing-note__email-row">
@@ -874,7 +866,7 @@ function renderHome(projects, posts, mediumPosts) {
   </div>
 </section>`;
 
-  return [hero, about, timeline, projectsSection, achievements, notes, contact].join("\n");
+  return [hero, projectsSection, playground, about, timeline, render(notebook.PullQuote), achievements, notes, contact].join("\n");
 }
 
 /* ──── work case study pages ────────────────────────────────────────── */
@@ -988,6 +980,7 @@ function renderWork(project, next, fontClass) {
     </figure>`
         : ""
     }
+    ${project.slug === "prompt-to-product-agent-platform" ? render(notebook.Architecture) : ""}
     <div class="case-body reveal"><div class="prose">${project.bodyHtml}</div></div>
     ${
       project.metrics.length
@@ -1029,6 +1022,7 @@ function renderWork(project, next, fontClass) {
     </section>`
         : ""
     }
+    ${render(notebook.Signature)}
     ${
       next
         ? `<a href="../${next.slug}/index.html" class="case-next reveal">
@@ -1073,6 +1067,7 @@ function renderPost(post, fontClass) {
     }
     <div class="note-body">
       <div class="prose">${post.bodyHtml}</div>
+      ${render(notebook.Signature)}
       <hr class="note-rule" />
       <div class="note-back"><a href="${root}index.html#notes" class="hand-link">← back to all notes</a></div>
     </div>
@@ -1126,6 +1121,41 @@ const staticCss = `
 
 .note-plate__frame img { max-width: 100%; height: auto; object-fit: contain; }
 `;
+
+// Pages has no chat endpoint. Match words in public project notes locally.
+function bindProjectSearch() {
+  const form = document.querySelector(".project-search");
+  if (!form) return;
+  const input = form.querySelector("input");
+  const status = form.querySelector('[role="status"]');
+  const words = text => text.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const skip = new Set(words("a an and about are can daffa did do does for from has have he his in is me my of on project projects show tell that the to use used uses using what where which with work you your"));
+  const index = Array.from(form.querySelectorAll("li"), item => ({
+    item,
+    title: new Set(words(item.querySelector("a").textContent)),
+    terms: new Set(words(item.dataset.keywords + " " + item.textContent)),
+  }));
+  form.hidden = false;
+  function clear() {
+    index.forEach(({ item }) => { item.hidden = true; });
+    status.textContent = "";
+  }
+  input.addEventListener("input", clear);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    clear();
+    const query = [...new Set(words(input.value).filter(word => !skip.has(word)))];
+    const matches = index.map(({ item, title, terms }) => ({
+      item,
+      score: query.reduce((sum, word) => sum + (title.has(word) ? 3 : terms.has(word) ? 1 : 0), 0),
+    })).filter(match => match.score).sort((a, b) => b.score - a.score).slice(0, 3);
+    status.textContent = matches.length ? "Closest project notes" : "No match. Try a tool, a topic or a project name.";
+    for (const { item } of matches) {
+      item.hidden = false;
+      item.parentElement.append(item);
+    }
+  });
+}
 
 const staticJs = `(function () {
   var doc = document.documentElement;
@@ -1214,7 +1244,7 @@ async function main() {
 
   copyRuntimeAssets();
   writeFile("assets/static.css", staticCss);
-  writeFile("assets/journal.js", staticJs);
+  writeFile("assets/journal.js", staticJs + `\n(${trackReading})();\n(${bindWalkthroughs})();\n(${bindProjectSearch})();\n`);
 
   const fontClass = getNextFontClass();
   const projects = readProjects();

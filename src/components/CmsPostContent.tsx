@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Signature } from "./Notebook";
+import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Check, Link2, Linkedin, Twitter } from "lucide-react";
@@ -12,18 +13,7 @@ interface CmsPostContentProps {
 }
 
 export function CmsPostContent({ meta, children }: CmsPostContentProps) {
-  const [progress, setProgress] = useState(0);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const total = document.documentElement.scrollHeight - window.innerHeight;
-      const p = total > 0 ? (window.scrollY / total) * 100 : 0;
-      setProgress(p);
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const formatDate = (date: string) =>
     date
@@ -73,16 +63,6 @@ export function CmsPostContent({ meta, children }: CmsPostContentProps) {
 
   return (
     <>
-      <div
-        aria-hidden
-        className="fixed inset-x-0 top-0 z-50 h-[2px] bg-transparent"
-      >
-        <div
-          className="h-full bg-[var(--color-accent)]"
-          style={{ width: `${progress}%`, transition: "width 60ms linear" }}
-        />
-      </div>
-
       <article className="case-page note-page">
         <div className="page">
           <motion.div
@@ -141,6 +121,7 @@ export function CmsPostContent({ meta, children }: CmsPostContentProps) {
           >
             <div className="prose">{children}</div>
 
+            <Signature />
             <hr className="note-rule" />
 
             <div className="note-share">

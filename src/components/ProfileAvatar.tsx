@@ -1,3 +1,4 @@
+import { PortraitInk } from "./Notebook";
 import Image from "next/image";
 import { ClipDoodle, SparkDoodle } from "./Doodles";
 
@@ -15,6 +16,7 @@ export function ProfileAvatar() {
           priority
         />
       </div>
+      <PortraitInk />
       <figcaption className="taped-photo__caption">
         <ClipDoodle className="taped-photo__clip" />
         me, probably overthinking a prompt

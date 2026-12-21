@@ -6,7 +6,7 @@ export function About() {
     <section id="about" className="chapter chapter--about">
       <div className="page">
         <header className="section-head reveal">
-          <p className="eyebrow">01 · before the timeline</p>
+          <p className="eyebrow">03 · before the timeline</p>
           <h2 className="section-title">
             A short page about the person <em>holding the pen</em>.
             <Underline className="section-title__underline" />

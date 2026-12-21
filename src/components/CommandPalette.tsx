@@ -6,6 +6,7 @@ import {
   Search,
   User,
   Briefcase,
+  FlaskConical,
   FolderKanban,
   Trophy,
   BookOpen,
@@ -41,6 +42,13 @@ const commands = [
     label: "Go to Selected work",
     icon: FolderKanban,
     action: () => (window.location.hash = "#work"),
+    group: "Navigation",
+  },
+  {
+    id: "playground",
+    label: "Explore the AI playground",
+    icon: FlaskConical,
+    action: () => (window.location.hash = "#playground"),
     group: "Navigation",
   },
   {

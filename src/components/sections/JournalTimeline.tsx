@@ -1,3 +1,4 @@
+import { artNotes } from "../Notebook";
 import Link from "next/link";
 import type { ProjectMeta } from "@/lib/projects";
 import {
@@ -134,7 +135,7 @@ export function JournalTimeline({ projects }: JournalTimelineProps) {
     <section id="story" className="chapter chapter--story">
       <div className="page">
         <header className="section-head section-head--story reveal">
-          <p className="eyebrow">02 · the journey, one page at a time</p>
+          <p className="eyebrow">04 · the journey, one page at a time</p>
           <div className="story-head">
             <h2 className="section-title story-title">
               How I got <em>here</em>.
@@ -233,13 +234,10 @@ export function JournalTimeline({ projects }: JournalTimelineProps) {
                   )}
                 </div>
 
-                <div
-                  className="milestone__art"
-                  aria-hidden
-                  data-parallax="0.02"
-                >
-                  <Art />
-                </div>
+                <details className="milestone__art" data-parallax="0.02">
+                  <summary><Art /><span>margin note</span></summary>
+                  <p>{artNotes[milestone.art]}</p>
+                </details>
               </li>
             );
           })}

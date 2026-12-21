@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { bindWalkthroughs, trackReading } from "@/lib/notebook-motion.mjs";
 
 /**
  * Page-wide journal behaviour, kept tiny and vanilla:
@@ -9,6 +11,10 @@ import { useEffect } from "react";
  * Both are skipped entirely under prefers-reduced-motion.
  */
 export function JournalRuntime() {
+  const pathname = usePathname();
+  useEffect(trackReading, [pathname]);
+  useEffect(bindWalkthroughs, [pathname]);
+
   // Reveal on scroll — opacity + 14px slide, once.
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,7 +61,7 @@ export function JournalRuntime() {
       io.disconnect();
       mo.disconnect();
     };
-  }, []);
+  }, [pathname]);
 
   // Subtle scroll parallax — decorative doodles and tape strips only.
   useEffect(() => {
@@ -95,7 +101,7 @@ export function JournalRuntime() {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

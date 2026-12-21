@@ -7,7 +7,7 @@ export function Contact() {
       <div className="page">
         <div className="closing-note note-card reveal">
           <span className="tape tape--top" aria-hidden />
-          <p className="eyebrow">06 · the last page (for now)</p>
+          <p className="eyebrow">07 · the last page (for now)</p>
           <h2 className="closing-note__title">
             Write to me — <em>I read everything</em>.
             <Underline className="closing-note__underline" />

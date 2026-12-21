@@ -7,8 +7,9 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Underline } from "./Doodles";
 
 const navLinks = [
-  { href: "/#story", label: "the story" },
   { href: "/#work", label: "work" },
+  { href: "/#playground", label: "playground" },
+  { href: "/#story", label: "the story" },
   { href: "/#notes", label: "notes" },
   { href: "/#contact", label: "say hi" },
 ];

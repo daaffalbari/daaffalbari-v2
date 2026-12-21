@@ -237,14 +237,14 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
       <motion.button
         onClick={() => setIsOpen(true)}
         aria-label="Ask my agent"
-        className={`fixed bottom-6 right-6 z-40 inline-flex min-h-[var(--control-secondary-height)] items-center gap-[var(--space-2xs)] rounded-full border border-[var(--color-ink)] bg-[var(--color-paper)] px-4 py-2 text-xs font-semibold transition-colors hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] ${isOpen ? "hidden" : ""}`}
+        className={`fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-40 inline-flex min-h-[var(--control-secondary-height)] items-center gap-[var(--space-2xs)] rounded-full border border-[var(--color-ink)] bg-[var(--color-paper)] px-3 sm:px-4 py-2 text-xs font-semibold transition-colors hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] ${isOpen ? "hidden" : ""}`}
         style={{ fontFamily: "var(--font-body)" }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.8, duration: 0.4 }}
       >
         <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
-        Ask my agent
+        <span className="hidden sm:inline">Ask my agent</span>
       </motion.button>
 
       {/* Chat Window */}

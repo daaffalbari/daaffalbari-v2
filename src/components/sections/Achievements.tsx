@@ -6,7 +6,7 @@ export function Achievements() {
     <section id="achievements" className="chapter chapter--stamps">
       <div className="page">
         <header className="section-head reveal">
-          <p className="eyebrow">04 · margin notes</p>
+          <p className="eyebrow">05 · margin notes</p>
           <h2 className="section-title">
             A few <em>stamps</em> in the notebook.
             <Underline className="section-title__underline" />

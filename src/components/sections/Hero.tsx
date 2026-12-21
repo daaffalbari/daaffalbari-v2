@@ -3,7 +3,6 @@
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { socialLinks } from "@/lib/data";
 import {
-  ArrowDoodle,
   CoffeeDoodle,
   SparkDoodle,
   SpiralDoodle,
@@ -11,11 +10,9 @@ import {
   Underline,
 } from "@/components/Doodles";
 
-interface HeroProps {
-  onOpenChat?: () => void;
-}
+import { CoverNote } from "../Notebook";
 
-export function Hero({ onOpenChat }: HeroProps) {
+export function Hero() {
   return (
     <section id="top" className="cover">
       <div className="page cover__grid">
@@ -26,43 +23,28 @@ export function Hero({ onOpenChat }: HeroProps) {
 
           <h1 className="cover__title reveal" style={{ transitionDelay: "70ms" }}>
             <span className="cover__hello">Hi, I&apos;m Daffa.</span>
-            <span className="cover__line">
-              I make AI feel less like{" "}
-              <span className="marker">magic</span>,
-            </span>
-            <span className="cover__line">
-              more like a{" "}
-              <span className="marker marker--blue">helpful friend</span>.
-            </span>
+            <span className="cover__line">I build AI</span>
+            <span className="cover__line">that people</span>
+            <span className="cover__line marker">actually use.</span>
             <Underline className="cover__underline" />
           </h1>
 
           <p className="cover__lede reveal" style={{ transitionDelay: "140ms" }}>
-            AI engineer &amp; LLM specialist. I build the frameworks, RAG
-            pipelines, and quiet infrastructure teams actually rely on —
-            currently with <strong>PT. Indonesia Indicator</strong>.
+            I’m an AI engineer at <strong>PT. Indonesia Indicator</strong>.
+            I build tools that turn a brief into an app and help people trace
+            an answer back to its sources.
           </p>
 
           <div
             className="cover__actions reveal"
             style={{ transitionDelay: "210ms" }}
           >
-            <a href="#story" className="hand-link cover__main-link">
-              read the story
-              <span aria-hidden>↓</span>
+            <a href="#work" className="journal-btn">
+              explore my work <span aria-hidden>↓</span>
             </a>
-            <a href="#contact" className="journal-btn">
+            <a href="#contact" className="hand-link cover__main-link">
               say hi <span aria-hidden>→</span>
             </a>
-            {onOpenChat && (
-              <button
-                type="button"
-                onClick={onOpenChat}
-                className="hand-link cover__chat"
-              >
-                ask my agent <span aria-hidden>→</span>
-              </button>
-            )}
           </div>
 
           <div
@@ -96,16 +78,7 @@ export function Hero({ onOpenChat }: HeroProps) {
         >
           <ProfileAvatar />
 
-          <div className="sticky-note cover__note" data-parallax="0.075">
-            <span className="tape tape--note" aria-hidden />
-            <p>currently:</p>
-            <p>
-              making AI <span className="scribble-word">cheaper</span> and a
-              little more reliable.
-            </p>
-          </div>
-
-          <ArrowDoodle className="doodle cover__arrow" data-parallax="0.05" />
+          <CoverNote />
           <StarDoodle className="doodle cover__star" data-parallax="0.09" />
           <SpiralDoodle
             className="doodle cover__spiral"
