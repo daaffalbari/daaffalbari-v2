@@ -3,32 +3,37 @@ title: Agrimate
 kind: product
 year: "2024"
 company: UNIKOM CODELABS
-category: Mobile/ML
+category: Agritech / Mobile/ML
 featured: true
-order: 1
+order: 17
 description: >-
   An app that helps farmers take better care of their crops — snap a photo and
   it flags disease, plus smart watering and price predictions.
 lede: >-
-  Farming shouldn't require guesswork. Point your phone at a plant, get an
-  instant diagnosis — and a path to funding and buyers.
+  A multiplatform farming assistant that puts machine learning and IoT to work
+  across the whole crop cycle — planting advice, disease detection, smart
+  watering, and market prices.
 role: ML/AI Engineer
 timeline: "2024"
 team: UNIKOM CODELABS team
 stack:
   - CNN
+  - Naive Bayes
+  - Linear Regression
   - TensorFlow
   - IoT
   - Android
-  - LLM
-coverImage: agrimate.png
-coverAlt: Agrimate mobile app interface
-coverCaption: Plate · Agrimate crop-diagnosis interface
+coverImage: agrimate-field-hero.webp
+coverAlt: A farmer using a smartphone to photograph a discolored chili leaf in a field
+coverCaption: Illustration of Agrimate’s crop photo workflow
 gallery: []
 metrics:
   - figure: 95%
     label: Crop-disease detection accuracy
     accent: true
+  - figure: 10%
+    label: Higher harvest yields for farmers in the Garut trial
+    accent: false
   - figure: Top 20
     label: Microsoft Imagine Cup 2024, international
     accent: false
@@ -37,24 +42,75 @@ achievements:
   - Merit Awards APICTA Hong Kong
   - PKM Funding 2024
 links:
-  live: https://agrimate.unikomcodelabs.id/
   video: https://youtu.be/DfnkvKKGn7w
+  videoTitle: Agrimate - Agricultural Management Assistant with Data Mining and Machine Learning
 ---
-We built Agrimate because farming shouldn't require guesswork.
+## Background
 
-## The problem
+Agriculture carries a huge share of the workforce in developing countries — the
+FAO puts it at 50–80%. In Indonesia it is the third-largest contributor to GDP
+at 12.55%, with around 38 million farmers depending on it. Yet many still work
+without timely data: crop diseases get spotted late, watering is guesswork, and
+market prices are a mystery until harvest.
 
-Smallholder farmers lose crops to diseases they can't identify in time, and
-they rarely have a specialist on call. The information gap costs real yield.
+Farmers needed a tool that could keep up with the whole crop cycle.
 
-## What we built
+## Description
 
-Point your phone at a plant and get an instant disease diagnosis from an
-on-device CNN. Agrimate also helps with smart watering schedules, price
-predictions, funding applications, and connecting farmers with buyers.
+Agrimate is a multiplatform agricultural management assistant that brings
+machine learning, AI, and IoT to farming — for productivity, profitability, and
+food security:
 
-## Results
+- **Planting recommendations** based on land data.
+- **Crop-disease detection** for optimised crop management.
+- **Smart watering**, where IoT devices read NPK and soil moisture and automate
+  irrigation.
+- **Market-price prediction** for commodities.
+- **Funding and buyers**: help applying for funding and sharing post-harvest
+  profit with an aggregator.
 
-The disease classifier reached 95% accuracy in the field, and the project was
-recognised internationally — a nice signal that the tech was actually helping
-real people.
+The intelligence layer draws on CNN, Naive Bayes, and Linear Regression across
+disease detection, planting recommendations, and price prediction. As the
+ML/AI engineer on the team, I focused on those models and on making sure they
+could ship alongside the IoT layer.
+
+## Using Agrimate in the field
+
+When a farmer notices discoloration on a leaf, they can use the crop-disease
+tool to take a photo in the field. The model uses visual patterns in the
+image to flag a possible issue. That gives the farmer a starting point for
+checking the affected plants. The same app provides watering information
+and market-price forecasts for other decisions in the crop cycle.
+
+![Two farmers reviewing a smartphone at the edge of a vegetable field](../../images/projects/agrimate-farmers-review.webp)
+
+*Illustration of farmers reviewing the app together.*
+
+![Original Agrimate home screen showing planting recommendations, market prices, and crop tools](../../images/projects/agrimate.png)
+
+*Original Agrimate app screenshot.*
+
+## Process
+
+As part of the product team, an extensive literature review, competitive
+analysis, and field research with farmers sharpened our understanding of real
+needs and pain points.
+
+1. **Field research** — interviews and observation with farmers defined the
+   problems worth solving.
+2. **Model work** — shaped the ML layer around the signals that mattered:
+   crop disease, land conditions, irrigation, and commodity prices.
+3. **Feasibility with the tech team** — aligned features and interfaces with
+   the available ML and IoT technology so what we designed could be built.
+4. **Testing** — measured time-based efficiency and effectiveness alongside the
+   System Usability Scale (SUS) across two iterations, tuning both the models
+   and the experience.
+
+## Impact
+
+Tested with more than 120 farmers in Garut district, Agrimate helped improve
+harvest yields by around 10% compared with the previous harvest — addressing
+problems for farmers, government, and aggregators across the value chain.
+
+The work also earned international recognition: a Top 20 finish at the
+Microsoft Imagine Cup 2024, a Merit Award at APICTA Hong Kong, and PKM funding.

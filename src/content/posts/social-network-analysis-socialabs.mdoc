@@ -1,0 +1,79 @@
+---
+title: Who Connects the Conversation? Social Network Analysis in SociaLabs
+publishedAt: 2026-12-21
+draft: false
+excerpt: >-
+  An account with a modest audience can connect groups that barely speak to
+  each other. Here’s how a SociaLabs study used replies, mentions, and
+  Louvain community detection to map Indonesian economic discussions.
+coverAlt: ""
+tags:
+  - Social Network Analysis
+  - Graph Analysis
+  - SociaLabs
+---
+Imagine two groups discussing the same price increase. One follows business
+news and the other shares what shoppers are seeing in stores. Most replies
+stay inside each group. One account takes a local post into the news thread,
+where people start responding. The account may get little engagement of
+its own, yet it is a useful place to look if you want to understand how the
+discussion crossed between those groups.
+
+Social network analysis (SNA) gives analysts a way to spot accounts like that.
+A related SociaLabs study by Abdurrazak Syakir Muharam, Dian Dharmayanti,
+Adam Mukharil Bachtiar, and Alif Finandhita used it to study economic
+discussions on X in April 2024.
+
+## Build the graph from what people did
+
+The study started with **4,797 topic-modeling records**. Each account became
+a node. A post that replied to or mentioned another account created an
+observed link from the author to that account. Combining the reply and
+mention data produced **2,973 entries** before outlier cleanup.
+
+That choice defines what the graph can tell you. A reply is evidence of an
+interaction. Its meaning could be disagreement, a question, or an endorsement,
+which you find by reading the post. The graph also depends on what the
+collection captured. A conversation the researchers missed leaves no edges.
+
+## Why two accounts can rank highly for different reasons
+
+{% researchVisual visual="community-network" /%}
+
+The study used two measures of centrality.
+
+- **Betweenness centrality** counts how often an account lies on shortest
+  paths between other accounts. It can surface a bridge between otherwise
+  separate groups.
+- **Eigenvector centrality** gives more weight to links with accounts that
+  are themselves well connected. It can surface an account embedded in a
+  prominent part of the network.
+
+In the opening example, the account linking the two groups could stand out
+on betweenness. An established news account connected to several other
+prominent accounts could rank higher on eigenvector centrality. I’d start
+with the first measure to find links between groups and the second to find
+accounts that sit near the center of a connected group.
+
+## What the 22 communities tell us
+
+The researchers applied **Louvain community detection** to find groups with
+more internal connections than would be expected under the algorithm’s
+baseline. The study reported **22 communities** and a modularity score of
+about **0.852** for the resulting partition. That score describes how the
+observed graph was divided. It says little about what those groups believe.
+
+Topic modeling helped interpret the groups’ discussions. The study reports
+that four of five reviewed communities had labels consistent with its
+interpretation, while one label did not match. The researchers also found
+that suspended accounts made some historical interactions harder to
+reconstruct. Both outcomes are reasons to inspect the posts and the
+collection window before making a claim about a group.
+
+In SociaLabs, the graph answers where to look next. If an account connects
+two clusters, open the replies and mentions around that bridge, check when
+they happened, and read what was actually said. That’s where a graph pattern
+can become something you can describe with evidence.
+
+[See the SociaLabs case studies](../../work/socialabs) ·
+[Read how topic modeling labels the discussion](../../blog/topic-modeling-rupiah-socialabs)

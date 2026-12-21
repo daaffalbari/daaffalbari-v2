@@ -1,0 +1,139 @@
+---
+title: Report Automation Studio
+kind: product
+year: "2026"
+company: PT. Indonesia Indicator
+category: Report Automation
+featured: false
+order: 8
+description: >-
+  A template-driven service and assistant plugin that turns raw monitoring text
+  or database queries into publication-ready HTML infographics, PDFs, and
+  PowerPoint decks for multiple client workspaces.
+lede: >-
+  Monitoring teams produce the same report formats every day: media briefs,
+  executive summaries, social listening reports, and regional dashboards. I
+  worked on the hybrid pipeline — deterministic parsers, LLM extraction, Jinja
+  templates, and assistant connectors — that turns source text and data into
+  finished documents without letting the model invent numbers or links.
+role: AI Engineer · Core Builder
+timeline: "2026"
+team: Report automation team
+stack:
+  - Python 3.12
+  - FastAPI
+  - Pydantic
+  - Agent SDK (eb_labs)
+  - Jinja2
+  - BeautifulSoup
+  - Elasticsearch
+  - PostgreSQL
+  - S3
+  - MCP
+  - OpenRouter
+  - Docker
+  - pytest
+metrics:
+  - figure: "8"
+    label: Isolated client workspaces with their own templates, models, parsers, and connectors
+    accent: true
+  - figure: "13+"
+    label: Report templates dispatched from one registry — media, social, executive, and daily monitoring briefs
+    accent: false
+  - figure: "3"
+    label: Deliverable formats returned from a single request — HTML infographic, PDF, and PowerPoint
+    accent: false
+  - figure: "2"
+    label: Delivery surfaces sharing the same report logic — a FastAPI service and an assistant plugin with an MCP connector
+    accent: false
+achievements: []
+links: {}
+---
+A daily media-monitoring report is not a blank page. It has fixed sections, brand colours, charts, sentiment tables, spokesperson highlights, source links, and a house style that differs for every client. Generating it with a single open-ended prompt produces something that looks plausible and is often subtly wrong.
+
+I worked on the report automation platform that makes the repeatable parts deterministic and uses models only where language understanding is actually needed.
+
+## The problem
+
+The report team needed to scale a high volume of recurring documents across several organisations with different requirements:
+
+- **Every client has its own template and vocabulary.** A brief can include coverage totals, tone classification, top issues, regional breakdowns, spokesperson exposure, trending platforms, or crisis alerts.
+- **Models cannot be trusted with numbers and URLs.** If the model writes a source link or count from memory, the report becomes unusable. Links and figures must survive extraction intact.
+- **Inputs arrive in different forms.** Sometimes the source is pasted report text; sometimes it is a date range queried from Elasticsearch; sometimes it is a JSON payload merged with an LLM narrative.
+- **Some jobs are slow.** Database-backed PPTX generation can take minutes, longer than an assistant tool call allows.
+- **Reports must reach people where they work.** The team wanted both an internal API and the ability to run reports inside an AI assistant session, including Claude-style skill workflows.
+
+## What I built
+
+The platform is a FastAPI service with a template registry, per-client packages, and an optional MCP connector and assistant skill.
+
+1. **Unified template registry.** Each template declares its client, description, and handler. The router exposes `GET /templates` and `POST /generate` for text-driven reports, `GET /templates_db` and `POST /generate_by_db` for database-backed jobs, `GET /jobs/{id}` for polling, and `POST /generate_json` for JSON payload reports. Unknown templates fail fast with a list of supported options.
+2. **Hybrid extraction pipeline.** Deterministic regex and logic modules parse structured fields, counts, and URLs from report text. LLM agents extract narrative structure where text is unstructured and write summaries, then Pydantic models validate the result. Pure logic shared between the service and the packaged plugin lives in small standard-library-only modules.
+3. **Per-client workspaces.** Each client package contains its own handlers, models, parsers, agents, and optional logic. Some reports reuse a shared template with different extraction rules; others fetch raw media and social records from Elasticsearch, let an agent write the narrative, and hand the result to an existing deck-generation API.
+4. **Jinja2 rendering and export.** Custom HTML templates and partials render responsive infographics, with optional embedded assets such as logos. A headless conversion service turns the HTML into PDF; the same pipeline can produce downloadable PowerPoint decks. HTML and PDF are uploaded to S3 and returned as links.
+5. **Background jobs and task logging.** Database-backed jobs create an Elasticsearch task document before returning a `task_id`, run the generator asynchronously, and update the log as the job progresses. Clients poll the job endpoint until success or failure, avoiding long-held HTTP requests.
+6. **Assistant plugin and MCP connector.** Reports can run from an assistant skill packaged as a ZIP with the template, rules, bundled render script, vendored Jinja2, and per-client checks. For clients without a filesystem, an MCP `publish_report` tool runs the same check-and-render path, uploads the page to S3, and returns page and PDF links. A client-specific connector handles database-backed reports and forwarding to an external template runner.
+7. **Long-job polling for tool timeouts.** For the slow deck-generation path, the connector supports a synchronous wait or an async `wait=false` mode that returns a job ID immediately and lets the assistant poll with a bounded timeout per call.
+8. **Publishing with safe names.** Published pages use random 16-character names so they cannot be guessed or overwritten, and the publish path answers within a fixed time budget — returning a working page link even if the PDF is not ready yet.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Service | Python 3.12, FastAPI, Pydantic | Template dispatch, request validation, background jobs, health checks |
+| Generation | Agent SDK models, Jinja2, BeautifulSoup | Structured extraction, narrative generation, report logic, template rendering |
+| Data | Elasticsearch, PostgreSQL, query modules | Source records, task logs, configuration |
+| Storage and export | S3, headless PDF converter, PPTX generation API | Durable deliverables and links |
+| Integration | MCP server, Claude-style plugin/skill packaging | Report execution inside assistant sessions |
+| Client isolation | Per-client packages | Templates, parsers, logic, prompts, and connectors kept separate |
+| Testing | pytest | Publish path, optional fields, connector jobs |
+
+## Architecture
+
+```text
+Source text / date range / JSON payload
+                 │
+                 ▼
+        POST /generate ─── POST /generate_by_db ──► task log (ES)
+                 │                   │                 │
+                 │                   ▼                 ▼
+                 │            background worker   GET /jobs/{id}
+                 ▼                   │
+          template registry ─────────┘
+                 │
+        per-client handler + parser / agent
+                 │
+        Pydantic validation + deterministic checks
+                 │
+        Jinja2 HTML ──► S3 infographic URL
+                 ├────► PDF converter ──► S3 PDF URL
+                 └────► deck generator ──► PPTX URL
+                          ▲
+      assistant skill / MCP connector ── same render + publish logic
+```
+
+The service and the assistant plugin share pure logic modules and checks, so a report generated from the API and one generated inside an assistant follow the same rules.
+
+## Performance and reliability
+
+- **Deterministic where it matters.** URLs, counts, and section structure are checked and injected by code, not composed freely by the model. The wording check skips optional fields when the source data leaves them out instead of failing the whole report.
+- **Managed long jobs.** Database-backed routes create and update a task document with status, so a client never has to hold a connection open while a deck renders.
+- **Bounded publish time.** The publish tool enforces an 85-second response budget; a PDF not ready in time returns `null` alongside a valid HTML link rather than timing out the entire call.
+- **Timeout-aware polling.** Short-timeout assistant clients can submit a deck job and poll, while clients with longer limits can use the blocking mode.
+- **Randomised public names.** Published pages are unguessable and never overwrite an earlier run.
+- **Readable failure modes.** Unsupported templates return 400 with the supported list; empty data renders an unavailable message where appropriate rather than a misleading chart.
+- **Regression tests.** Tests cover the publish path, optional-field rendering, and connector job behaviour.
+
+## The hard parts
+
+**Keeping model and code on their sides of the line.** The model is good at reading prose and writing executive summaries; it is bad at reproducing exact links and counts. Splitting each report into deterministic extraction, schema validation, and a small narrative generation step made output far more stable and easier to test.
+
+**One pipeline, two runtimes.** An internal service can read files and upload to S3. An assistant skill runs in a sandbox and may not have the service's network or filesystem. Packaging the rendering logic as a self-contained skill while letting the service reuse the same pure logic required a deliberate split and a build step that vendors dependencies and copies templates.
+
+**Timeout mismatches.** Some hosts cut tool calls at 90 seconds while deck generation can take several minutes. Supporting both a blocking mode and a submit-and-poll mode bridged that mismatch without changing the underlying generator.
+
+**Growing clients without forking the platform.** Each new workspace has its own layout and input shape. A consistent package layout — handler, model, parser, logic, agent, connector — kept additions isolated while preserving one dispatch surface.
+
+## What I took away
+
+Automation is most valuable where the work is repetitive but not uniform. The win here was not "an LLM writes the report" but the governed pipeline around it: templates for structure, deterministic code for facts and links, models for language, and connectors that bring the same output into whatever surface the team already uses. That combination cut manual assembly while keeping the result trustworthy enough to send.

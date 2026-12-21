@@ -1,0 +1,168 @@
+---
+title: AI Book Production Pipeline
+kind: product
+year: "2026"
+company: PT. Indonesia Indicator
+category: Publishing Pipeline
+featured: true
+order: 2
+description: >-
+  An end-to-end production line that turns an outline into a typeset PDF, DOCX,
+  and EPUB — with research, illustrations, covers, deterministic validation,
+  resumable jobs, and prompt-cached generation.
+lede: >-
+  A book is not one prompt. It is research, writing, art direction, citation
+  hygiene, and typesetting. I built the assembly line that carries an outline
+  all the way to a print-ready file — and measured what it costs, what it
+  recovers from, and what a real 486-page run actually produces.
+role: AI Engineer · Primary Builder
+timeline: Apr — Nov 2026
+team: Primary engineer · reviewed by the product team
+stack:
+  - Python 3.12
+  - FastAPI
+  - Agno
+  - LiteLLM
+  - ARQ
+  - Redis
+  - SQLAlchemy async / SQLite
+  - Pandoc
+  - XeLaTeX
+  - citeproc / BibTeX
+  - S3 / MinIO
+  - Qdrant
+  - Elasticsearch
+  - FastMCP
+  - Docker
+metrics:
+  - figure: "486"
+    label: A4 pages in a real generated book — 23 chapters, ~169,000 words, 77 illustrations
+    accent: true
+  - figure: "3"
+    label: Print-ready export formats from every run — PDF, DOCX, and EPUB
+    accent: false
+  - figure: "3.4×"
+    label: Lower token spend with prompt caching — about $32 versus $105 per 486-page book in the cost model
+    accent: false
+  - figure: "78"
+    label: Unique citations carried through to a formatted bibliography in the same measured run
+    accent: false
+achievements: []
+links: {}
+---
+Most “AI book” demos stop at a folder of Markdown files. Real publishing asks for a cover, figures, references, consistent chapters, a table of contents, and files that open properly in a layout tool. This pipeline owns the whole path — and does it with the reliability expectations of a background production system rather than a chat toy.
+
+I built the pipeline end to end: the API, the worker, the chapter loop, the validation gates, the cover and illustration flow, the typesetting/export layer, the S3 output handling, the cost model, and the MCP interface that lets other agents drive it.
+
+## The problem
+
+Long-form generation breaks in predictable ways. Chapters drift from earlier chapters, citations appear without a bibliography entry, images are generated but never placed, and one malformed BibTeX brace can waste a long generation run. A single prompt cannot hold a 486-page book together, and a single HTTP request cannot stay open for an hour while it tries.
+
+A useful system has to separate three things:
+
+1. **Creative work** — researching, writing, and illustrating chapters.
+2. **Deterministic checks** — structure, word count, citations, bibliography integrity, and conversion.
+3. **Operational state** — queueing, progress, retries, cancellation, resume, and durable output storage.
+
+## What I built
+
+The pipeline exposes a FastAPI service that accepts a title, table of contents, optional style preferences, and source links. It queues work on an ARQ Redis worker so long generations leave the HTTP request immediately, then walks through the book chapter by chapter.
+
+For each chapter, the writer agent can research the topic with web search, fetch source pages, write the chapter in Markdown, and request illustrations from an image model. A running `story_so_far.md` summary carries the thesis, terms, claims, and open threads forward so the next chapter continues naturally without reloading every prior chapter file. A separate cover agent designs the cover from book metadata while the chapters are being written.
+
+Once the manuscript is ready, the pipeline:
+
+1. validates chapter Markdown and bibliography references;
+2. assembles the chapters into one manuscript;
+3. compiles a PDF with Pandoc, XeLaTeX, and citeproc;
+4. exports DOCX and EPUB through Pandoc filters and reference templates;
+5. uploads every output and source asset to S3 and returns pre-signed download links;
+6. publishes status updates so the UI can follow progress, failures, and resumability.
+
+The same core pipeline was extended into two structured document workflows: academic manuscripts with a fixed chapter architecture and citation checks, and legislative drafts with sectioned templates and their own validators. Each has its own queue and worker so one workload cannot starve another.
+
+## Technology used
+
+| Layer | Technology | Why it is there |
+|---|---|---|
+| API | Python 3.12, FastAPI, Pydantic | Typed request/response contract and async job endpoints |
+| Agent orchestration | Agno, per-role agents | Writer, academic writer, legal drafter, extractor, summarizer, cover designer |
+| Model gateway | LiteLLM | Central model routing, fallbacks, and cache-aware calls |
+| Queue and state | ARQ, Redis, SQLite + async SQLAlchemy | Durable background jobs, progress state, and resumable book records |
+| Research | Web search, URL fetcher, Qdrant knowledge tool | Live research plus internal-document grounding for structured manuscripts |
+| Validation | Pure-Python Markdown validator, citation validator, BibTeX sanitizer | Catch structural and bibliography failures before typesetting |
+| Typesetting | Pandoc, XeLaTeX, citeproc, custom LaTeX template, DOCX reference template | Print-ready PDF, DOCX, and EPUB from the same manuscript |
+| Storage | S3 / MinIO, pre-signed URLs | Durable output and source asset delivery |
+| Observability | Status publisher, Elasticsearch logging, saved run metrics | Progress, failure diagnosis, and per-chapter attempt history |
+| Agent interface | FastMCP server | Create, inspect, edit, regenerate, resume, cancel, and wait for books from other agents |
+
+## Architecture
+
+```text
+POST /api/v1/books
+   │  validate request, create Book record, enqueue ARQ job
+   ▼
+Redis queue ──► Worker process (book worker: max_jobs=3, timeout 6h)
+                   │
+                   ▼
+               Orchestrator
+                   ├── start cover generation in background (parallel)
+                   ├── for each chapter (sequential):
+                   │      ├── prompt = TOC entry + style + story_so_far.md
+                   │      ├── research: web search + parallel URL fetch + one summary
+                   │      ├── writer agent → Markdown + 2–4 illustrations
+                   │      ├── validate: heading, min words, code fences, empty sections
+                   │      ├── validate citations + scan references.bib
+                   │      ├── failed → retry with error context (max 3, fallback on 3rd)
+                   │      └── append chapter summary to story_so_far.md
+                   ├── wait for cover (or skip if already present on resume)
+                   ├── assemble manuscript.md
+                   ├── Pandoc + XeLaTeX + citeproc → PDF
+                   ├── Pandoc → DOCX and EPUB
+                   ├── repair bibliography if needed
+                   └── upload outputs + assets to S3 → pre-signed URLs
+                   │
+                   ▼
+           status: queued → generating → compiling → uploading → completed
+```
+
+The workspace is isolated per book (`workspace/{uuid}/`). Chapters, images, cover, bibliography, metadata, manuscript, outputs, and logs live together, which makes resume and debugging straightforward: a failed job is not an empty database row, it is a workspace with the work that already succeeded.
+
+## Performance and what a real run produces
+
+This pipeline has been measured on an actual completed book, not a toy outline.
+
+- **A real 486-page A4 book.** The run produced 23 top-level chapters/sections, 169,065 words, 77 inline illustrations, 78 unique citations, and about 1.27 million manuscript characters. The final PDF was compiled through XeLaTeX, so the page count came from the finished artifact rather than an estimate from word count.
+- **Prompt caching cuts token cost by roughly 3.4×.** The cost model for that 486-page book lands around **$32** when prompt caching works, versus about **$105** without it. The writer agent accounts for roughly 88% of spend, and about 92% of its input tokens are cache reads. That is why keeping the stable system prompt and context cacheable matters more than shaving a few words from a prompt.
+- **Cover generation is overlapped with chapter writing.** The cover agent starts in the background before the chapter loop and is awaited only before compilation. On a long book this hides cover latency instead of adding it to the critical path.
+- **Research fetches run concurrently, summaries run once.** Search results are fetched in parallel, then summarized in a single LLM call instead of one model call per URL. That reduces both wall-clock time and token spend.
+- **Context stays bounded with `story_so_far.md`.** Rather than making every chapter reload all previous chapters, a summarizer appends a compact continuity brief after each validated chapter. Writing chapter 23 does not mean dragging the full text of chapters 1–22 through every tool call.
+- **Workers scale horizontally and workloads are isolated.** Dedicated workers for general books, academic manuscripts, and legislative drafts each set their own concurrency. General book workers run up to 3 jobs concurrently with a 6-hour job timeout, while an internal note records the longest observed book generation around 1.5 hours — enough headroom to avoid false timeouts.
+- **Retries reuse work instead of restarting.** Each chapter gets up to 3 attempts. Validation errors are fed back into the next prompt, partial chapter files are resumed, and the third attempt switches to a fallback model. If all chapters already exist, resume skips straight to compile/upload instead of regenerating the manuscript.
+- **Conversion has explicit operational bounds.** PDF compilation gets up to 2,700 seconds and DOCX/EPUB exports get 120 seconds each, so a stuck LaTeX run fails cleanly instead of occupying a worker forever.
+- **Stuck jobs do not stay stuck.** A startup stale-job sweep marks active jobs with no update for more than 15 minutes as failed with a resumable message; `cancelling` jobs are finalised as cancelled. Cooperative cancellation is checked between chapters and before compile/upload, across API and worker processes.
+
+## Guardrails and failure recovery
+
+The design principle is simple: **every nondeterministic step has a deterministic boundary around it.**
+
+The writer can be creative, but it only writes Markdown. It never sees LaTeX. The converter owns the template, metadata, typography, and export pipeline, so a prose model cannot corrupt the typesetting layer with an accidental backslash.
+
+- **Markdown validation** checks that a chapter exists, starts with an H1, meets the minimum word count, has both ends of every code fence, and has no `##` heading with empty content.
+- **Citation validation** cross-checks citation keys against `references.bib` and repairs or reports bibliography defects before conversion.
+- **Bibliography sanitizer** catches malformed or duplicate BibTeX entries; conversion-time repair is the final backstop so one stray brace does not throw away a finished chapter.
+- **Job state is persisted** in SQLite with async SQLAlchemy, while `metadata.json` and run metrics record progress and per-attempt diagnostics inside the workspace.
+- **Edits create versions.** A natural-language edit request produces a new version instead of overwriting the previous output, and every version stays in S3 with its own URLs.
+- **MCP exposes the same system to agents.** Other agents can create, inspect, list, edit, regenerate, resume, cancel, and wait for books — with explicit job annotations and polling-friendly status responses instead of blocking forever.
+
+## The hard parts
+
+The hardest issue was keeping continuity without blowing up context. Long books fail when every chapter is generated in isolation, but they also fail when every chapter carries the entire manuscript. The `story_so_far.md` loop solved both: each new chapter gets a compact, current brief of what came before, and a second summarizer call keeps that brief up to date after validation.
+
+The second hard part was separating recoverable failure from fatal failure. A malformed bibliography, an unclosed code fence, an empty section, a failed image call, a crashed worker, and a cancelled user request all need different responses. Some should retry with feedback, some should trigger a sanitizer, some should mark a job stale and resumable, and some should stop immediately at the next safe boundary.
+
+The third was cost visibility. Once we measured a real 486-page run, it became clear that the writer's repeated conversation history dominated spend and that prompt caching was the biggest lever. That changed the architecture: stable prompts, cache-preserving provider pinning, bounded context summaries, and parallel fetching with a single summarization pass.
+
+## What I took away
+
+Generative work becomes production work when every creative step has a deterministic boundary, a retry policy, and a durable place to resume from. A book generator is not judged by one good paragraph; it is judged by whether chapter 23 still agrees with chapter 1, whether the PDF compiles, whether a failed worker can resume, and whether the cost per page is something a team can actually ship.

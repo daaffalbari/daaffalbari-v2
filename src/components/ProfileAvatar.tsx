@@ -1,43 +1,25 @@
-"use client";
-
-import { useState } from "react";
 import Image from "next/image";
+import { ClipDoodle, SparkDoodle } from "./Doodles";
 
 export function ProfileAvatar() {
-  const [isHovered, setIsHovered] = useState(false);
-
   return (
-    <figure
-      className="relative m-0 inline-block"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <div
-        className="relative h-[12rem] w-[12rem] overflow-hidden border border-[var(--color-rule)] sm:h-[13rem] sm:w-[13rem]"
-        style={{ borderRadius: "2px" }}
-      >
+    <figure className="taped-photo">
+      <span className="tape tape--photo" data-parallax="0.035" aria-hidden />
+      <div className="taped-photo__frame">
         <Image
-          src="/images/profile/daffa_2.jpg"
-          alt="Daffa Albari"
+          src="/images/profile/daffa_portrait.jpg"
+          alt="Daffa Albari and his cat, illustrated in blue halftone"
           fill
-          className="object-cover transition-opacity duration-500"
-          style={{ opacity: isHovered ? 0 : 1 }}
-          priority
-        />
-        <Image
-          src="/images/profile/ghibli_art.jpg"
-          alt="Daffa Albari, illustrated"
-          fill
-          className="object-cover transition-opacity duration-500"
-          style={{ opacity: isHovered ? 1 : 0 }}
+          className="taped-photo__img"
+          sizes="(min-width: 768px) 320px, 78vw"
           priority
         />
       </div>
-      <figcaption
-        className="mt-[var(--space-xs)] font-[var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-[var(--color-ink-3)]"
-      >
-        Plate I · The author
+      <figcaption className="taped-photo__caption">
+        <ClipDoodle className="taped-photo__clip" />
+        me, probably overthinking a prompt
       </figcaption>
+      <SparkDoodle className="doodle taped-photo__spark" />
     </figure>
   );
 }

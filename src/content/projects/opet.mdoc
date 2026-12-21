@@ -3,15 +3,16 @@ title: OPet
 kind: product
 year: "2023"
 company: Bangkit Academy
-category: Mobile/ML
+category: Applied ML / Android
 featured: false
-order: 4
+order: 20
 description: >-
-  Finding the right pet match — OPet learns what fits your lifestyle, shows
-  adoptables nearby, and identifies breeds from a photo.
+  An Android pet adoption capstone with a matching quiz, nearby listings,
+  and a CNN that predicts a breed from a photo.
 lede: >-
-  Too many pets are returned because the match was wrong. OPet pairs people with
-  animals that fit their actual life, not just the cutest face.
+  A photo can tell you which pet caught your eye. What helps you decide
+  whether that pet fits your home and daily routine? OPet brought a matching
+  quiz, local listings, and photo-based breed recognition into one Android app.
 role: Machine Learning Engineer
 timeline: "2023"
 team: Bangkit C23-PS008
@@ -20,34 +21,95 @@ stack:
   - Image Recognition
   - Maps API
   - Android
-coverImage: opet.png
-coverAlt: OPet pet-adoption app
-coverCaption: Plate · OPet match and breed recognition
+coverImage: opet-adoption-hero.webp
+coverAlt: A person sitting at floor level with a dog in a sunlit room
+coverCaption: Illustration of an adopter meeting a dog
 gallery: []
 metrics:
   - figure: 98%
-    label: Breed recognition accuracy
+    label: Reported breed classifier accuracy during the capstone
     accent: true
+  - figure: "3"
+    label: Adoption tools in the prototype — matching quiz, local map, and breed recognition
+    accent: false
 achievements: []
 links:
   video: https://www.youtube.com/watch?v=cgZ7gm1bPlM
-  github: https://github.com/orgs/C23-PS008/dashboard
+  videoTitle: OPet · Bangkit Academy capstone demo
+  github: https://github.com/C23-PS008/opet-backend-api
 ---
-Too many adopted pets end up returned because the match didn't fit — OPet tries
-to fix that at the source.
+## The decision before adoption
 
-## The problem
+Picture someone browsing adoption listings after work. A dog catches their
+eye. Now they need to work out whether they have the space and time to care for
+it, and whether they can meet it nearby. Our Bangkit Academy team designed
+OPet to help people explore those questions before making a commitment.
 
-People pick pets on impulse and by looks, then discover the animal doesn't suit
-their home or routine. The mismatch is bad for both sides.
+## How OPet helps adopters explore
 
-## What we built
+The Android prototype put three tools within reach from one home screen.
 
-A recommendation flow that matches adopters to pets by lifestyle, a nearby-
-adoptables map, and a CNN breed classifier that identifies a breed from a single
-photo.
+- **Find a match.** A cat or dog quiz starts with the adopter’s lifestyle and
+  uses their answers to suggest matches to explore.
+- **See who’s nearby.** A map lets adopters look for local pets. Listings show
+  basic details such as name and location.
+- **Learn about a breed.** A photo classifier suggests a likely breed from
+  an image. The app also supports searching listings by breed.
 
-## Results
+![Original OPet Android home screen with breed search, a nearby-pet map, and matching quizzes](../../images/projects/opet.png)
 
-The breed recognition model reached 98% accuracy — built during the Bangkit
-Academy program alongside Google, Tokopedia, and Gojek mentors.
+*Original OPet capstone screenshot.*
+
+## My work on the photo classifier
+
+I worked on breed recognition as a Machine Learning Engineer on team
+C23-PS008. The job was **image classification**. Given one photo, OPet’s
+convolutional neural network (CNN) suggested a breed from the labels the
+model knew. The lifestyle quiz and nearby map gave adopters other ways to
+explore.
+
+### How a CNN goes from pixels to a breed
+
+1. **Learn from labeled examples.** In supervised image classification,
+   training compares the model’s predictions with known labels and adjusts
+   its weights when they disagree. The labels determine which breeds the
+   classifier can suggest.
+2. **Extract visual patterns.** Convolutional filters slide across small
+   regions of a photo. Early layers respond to patterns such as edges and
+   texture. Later layers combine simpler signals into richer visual features.
+   Useful cues might include the outline of an ear or the shape of a muzzle.
+3. **Rank the candidate labels.** The classifier turns the image features into
+   scores for its known breed labels. The top-ranked label is a starting
+   point for the adopter. A cropped face, similar-looking breeds, or a mixed
+   breed can make that prediction harder to interpret.
+
+{% researchVisual visual="opet-breed-classifier" /%}
+
+The walkthrough holds the animal constant and changes only the framing.
+Both simulated inputs keep the same top label, while the gap to the runner-up
+shrinks from **0.51 to 0.04**. That illustrates something a single accuracy
+figure can hide. A model can return the same label even when the photo gives
+it much less reason to prefer that label. I’d use repeated views of the same
+animal to test how stable the predictions are before relying on score gaps
+to decide when to ask for another photo.
+
+## Impact
+
+We built an Android capstone that gave adopters three ways to explore. They
+could use a photo to get a breed suggestion, take the lifestyle quiz to look
+for a match, or open the map to see nearby listings.
+
+The capstone reported **98% breed recognition accuracy**. Classification
+accuracy is the share of evaluated images for which the predicted label
+matches the reference label. The original dataset, evaluation split, and
+per-breed scores were unavailable for this write-up. Those details would
+help explain how well the model handled less common breeds and photos
+outside the capstone evaluation.
+
+If I revisited the project today, I’d start with everyday photos of pets in
+dim lighting, pets partly out of frame, and mixed breeds. I’d keep photos
+of the same animal together when splitting training and evaluation data.
+A confusion matrix would help uncover which breeds the model mixed up, and
+per-breed recall would show how often it found each breed when that breed was
+present. Those checks would inform when to show a suggestion and when to
+ask for another photo or offer nearby listings.

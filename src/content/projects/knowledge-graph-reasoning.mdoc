@@ -1,0 +1,133 @@
+---
+title: Knowledge Graph Reasoning
+kind: product
+year: "2025"
+company: PT. Indonesia Indicator
+category: Knowledge Systems / Graph
+featured: false
+order: 10
+description: >-
+  A configuration-driven platform for running multi-tenant Memgraph reasoning
+  agents — with graph, vector, and text retrieval, per-tenant prompts, and an MCP
+  server that exposes each domain as a tool.
+lede: >-
+  Organisational knowledge already lives in graph databases, but most analysts
+  cannot write Cypher. I built the layer that turns a natural-language question
+  into a grounded graph query — isolated per tenant through YAML configuration,
+  and available both from a CLI and as an MCP tool inside other assistants.
+role: AI Engineer · Builder
+timeline: Sep 2025 — Dec 2025
+team: Knowledge systems team
+stack:
+  - Python 3.12
+  - Memgraph
+  - Neo4j driver
+  - Cypher
+  - Agent SDK (eb_labs)
+  - OpenRouter
+  - Pydantic
+  - FastMCP / MCP SSE
+  - Elasticsearch
+  - Docker
+metrics:
+  - figure: "3"
+    label: Retrieval modes combined under one agent — graph query, vector search, and text search
+    accent: true
+  - figure: "1"
+    label: YAML registry that defines every tenant's agent, model, graph credentials, prompt module, and MCP tool
+    accent: false
+  - figure: "2"
+    label: Surfaces from the same configuration — an interactive CLI and an MCP SSE server
+    accent: false
+  - figure: "Per-tenant"
+    label: "Isolated graph connections, prompts, and tool names exposed as kg_<client>_qa"
+    accent: false
+achievements: []
+links: {}
+---
+A knowledge graph is only as useful as the questions people can ask it. When the graph is maintained per domain or organisation, the challenge doubles: the reasoning layer has to understand each graph's schema and vocabulary without mixing tenants together.
+
+I built the platform that makes those graph agents configurable, testable, and callable from other AI systems.
+
+## The problem
+
+Several internal knowledge graphs lived in Memgraph with different entities, relationships, prompts, and access credentials. Serving them with a single hard-coded agent created four issues:
+
+- **Schema and vocabulary differ per graph.** A question about a hierarchy in one domain means something different in another. Prompts and tools must be domain-specific.
+- **Credentials must stay isolated.** Each tenant has its own Memgraph URI and credentials, plus its own model configuration.
+- **Natural language to Cypher is fragile.** The model needs schema guidance, entity extraction rules, and query error handling, not just a raw database connection.
+- **Multiple entrypoints.** Analysts wanted a CLI; other agents wanted an MCP tool. Both should use the same configured behaviour.
+
+## What I built
+
+The platform is a Python service with a generic agent core, YAML-driven tenant registry, retrieval toolkits, and an MCP server.
+
+1. **Generic agent architecture.** A `BaseAgent` and Memgraph-specialised agent class define the common lifecycle: load configuration, initialise the model, build tools, attach system prompts, and run or stream a question. An agent factory creates the right class for a tenant, and an executor wraps synchronous and streaming runs.
+2. **YAML tenant registry.** Each tenant entry declares its agent class, model provider and ID, API-key environment variable, Memgraph credential environment variables, optional MCP host/port/transport/server name/tool name, agent options such as debug mode and tool-call limit, prompt module and attribute, and a human-readable description. Adding a tenant is a config entry plus a prompt module and agent subclass, not a new service.
+3. **Graph-native toolkits.** The Memgraph toolkit discovers schema and relationships, generates and validates Cypher queries, handles query errors, and shapes responses into a typed model. Separate text-search and vector-search toolkits let the agent find relevant starting nodes and expand their neighbourhoods using relevance, rather than relying only on literal entity matching.
+4. **Domain prompts and guidelines.** Each tenant keeps its system prompt and entity-extraction or query guidelines in its own module, imported by configuration. A shared default prompt covers general graph reasoning, while domain-specific prompt modules encode hierarchy rules, naming variants, and answer style.
+5. **MCP server.** The same configuration powers an MCP server over SSE. Every configured tenant becomes a tool named `kg_<client>_qa` with its description from YAML, so an upstream assistant can call the right graph agent. Selection priority is explicit: CLI flags override environment variables, which override single-tenant config defaults, which fall back to a global host/port/transport default.
+6. **CLI.** Operators can list tenants, ask a one-off question, or run interactively with optional streaming. Results and timings are logged so prompts and tool behaviour can be compared.
+7. **Routing and metrics utilities.** The repository also includes an LLM router service, a metric parser for structured answers, and an Elasticsearch helper for logging and search integration.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Graph store | Memgraph, Neo4j driver, Cypher | Tenant knowledge graphs and traversal queries |
+| Agent runtime | `eb_labs` Agent, Python classes | Tool calling, prompt rules, streaming responses |
+| Models | OpenRouter, OpenAI-compatible providers | Domain reasoning and Cypher generation |
+| Retrieval | Graph toolkit, text search, vector search | Entity lookup, semantic seed search, neighbourhood expansion |
+| Configuration | YAML, environment variables, Pydantic models | Tenant registry, model/graph/MCP settings, overrides |
+| Integration | FastMCP / MCP over SSE | Exposure as tools to other assistants |
+| Supporting services | Elasticsearch, Loguru | Search/logging support and structured logging |
+| Runtime | Python 3.12, uv | Reproducible environment |
+
+## Architecture
+
+```text
+Question
+   │
+   ├── CLI ───────────────┐
+   │                      ▼
+   │              Agent factory ◄── clients.yaml
+   │                      │         (model, graph creds,
+   │                      │          prompt module, MCP config)
+   └── MCP tool ──► Tenant agent
+   kg_<client>_qa         │
+                          ├── schema / prompt rules
+                          ├── text search ──┐
+                          ├── vector search ─┼─► candidate nodes
+                          └── Cypher tool ◄───┘
+                                  │
+                                  ▼
+                               Memgraph
+                                  │
+                                  ▼
+                       typed answer + supporting rows
+```
+
+One configuration file drives both the CLI and the MCP server, and each tenant's tool gets a stable name derived from its config key.
+
+## Performance and reliability
+
+- **Tenant isolation by construction.** Credentials, model IDs, prompt modules, and tool names are resolved per client; one tenant's agent does not hold another tenant's graph connection.
+- **Credential indirection.** YAML can reference environment variables instead of storing secrets inline, keeping deployment credentials out of the repository.
+- **Structured query handling.** The Memgraph toolkit parses and validates query output into typed response models and handles Cypher errors instead of returning raw database exceptions to the model or user.
+- **Multiple retrieval strategies.** Combining graph queries with text and vector search reduces the chance that a relevant entity is missed because the user phrased it differently from the stored label.
+- **Bounded exploration.** Per-tenant tool-call limits keep exploration from turning into runaway query loops.
+- **Streaming and logging.** Operators can run with streaming output when supported, and every query is logged with timing for debugging.
+
+## The hard parts
+
+**Translating questions into safe, useful Cypher.** The model must know the node labels, relationship types, and property names relevant to the tenant, and it must be steered away from invalid traversals. Schema discovery plus explicit guidelines plus a query error-handling loop did more for answer quality than swapping models.
+
+**Finding the right starting node.** Pure graph queries assume the user names an entity exactly as stored. Text search handles literal matches; vector search handles semantic similarity; expanding the neighbourhood from both gives the agent enough context to answer questions phrased loosely.
+
+**Many tenants, one server.** Running an MCP server for multiple graphs requires clean tool naming, clear descriptions, and deterministic config precedence. The override chain — CLI, environment, single-tenant defaults, global fallback — had to be easy to reason about because operators rely on it during debugging.
+
+**Prompts as configuration.** Each domain's prompt is part of its product behaviour. Keeping prompts in separate modules referenced by YAML let domain experts review them without touching the agent framework, and made it clear which changes affected which graph.
+
+## What I took away
+
+Graph reasoning is less about generating Cypher and more about giving the model the right schema, the right starter nodes, and a bounded way to explore. Once those were modular tools and each tenant's behaviour lived in configuration, adding a new knowledge graph became a repeatable setup rather than a new codebase. The MCP surface then made those graphs available to every assistant the team was building.

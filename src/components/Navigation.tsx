@@ -1,41 +1,38 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ThemeToggle } from "./ThemeToggle";
-
-interface NavigationProps {
-  onOpenCommandPalette: () => void;
-}
+import { Underline } from "./Doodles";
 
 const navLinks = [
-  { href: "#work", label: "Work" },
-  { href: "#notes", label: "Notes" },
-  { href: "#contact", label: "Get in touch" },
+  { href: "/#story", label: "the story" },
+  { href: "/#work", label: "work" },
+  { href: "/#notes", label: "notes" },
+  { href: "/#contact", label: "say hi" },
 ];
 
-export function Navigation({ onOpenCommandPalette }: NavigationProps) {
-  const [isScrolled, setIsScrolled] = useState(false);
+function openCommandPalette() {
+  window.dispatchEvent(new CustomEvent("open-command-palette"));
+}
+
+export function Navigation() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 12);
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if (!isHome) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        onOpenCommandPalette();
+        openCommandPalette();
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [onOpenCommandPalette]);
+  }, [isHome]);
 
   useEffect(() => {
     document.body.style.overflow = isMobileOpen ? "hidden" : "";
@@ -46,94 +43,115 @@ export function Navigation({ onOpenCommandPalette }: NavigationProps) {
 
   return (
     <>
-      <header
-        className={cn(
-          "fixed inset-x-0 top-0 z-50 transition-colors",
-          isScrolled
-            ? "border-b border-[var(--color-rule)] bg-[var(--color-paper)]"
-            : "border-b border-transparent bg-[var(--color-paper)]/0",
-        )}
-        style={{ transitionDuration: "var(--dur-base)" }}
-      >
-        <nav className="page flex h-[var(--nav-height)] items-center justify-between gap-4">
-          <a
-            href="#"
-            className="font-[var(--font-display)] text-base font-medium tracking-tight text-[var(--color-ink)]"
+      <header className="masthead">
+        <nav
+          className="page masthead__inner"
+          aria-label="Main navigation"
+        >
+          <Link
+            href="/"
+            className="masthead__brand"
             aria-label="Daffa Albari — home"
           >
-            Daffa Albari
-          </a>
+            <span className="masthead__name">Daffa Albari</span>
+            <Underline className="masthead__scribble" />
+          </Link>
 
-          <div className="hidden items-center gap-7 md:flex">
+          <div className="masthead__links">
             {navLinks.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="font-[var(--font-body)] text-sm text-[var(--color-ink-2)] transition-colors hover:text-[var(--color-ink)]"
+                className="masthead__link"
               >
                 {link.label}
               </a>
             ))}
-            <span
-              aria-hidden
-              className="h-3 w-px bg-[var(--color-rule)]"
-            />
-            <button
-              onClick={onOpenCommandPalette}
-              className="font-[var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-[var(--color-ink-3)] transition-colors hover:text-[var(--color-ink)]"
-              aria-label="Open command palette (⌘K)"
-            >
-              ⌘ K
-            </button>
-            <ThemeToggle />
+            {isHome && (
+              <button
+                type="button"
+                onClick={openCommandPalette}
+                className="masthead__kbd"
+                aria-label="Open command palette (Command or Control K)"
+              >
+                ⌘K
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
-            <ThemeToggle />
+          <div className="masthead__controls">
+            <div className="masthead__toggles">
+              <ThemeToggle />
+            </div>
             <button
-              onClick={() => setIsMobileOpen(!isMobileOpen)}
-              className="inline-flex h-9 w-9 items-center justify-center text-[var(--color-ink-2)]"
+              type="button"
+              onClick={() => setIsMobileOpen((open) => !open)}
+              className="masthead__menu"
               aria-label={isMobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileOpen}
+              aria-controls="mobile-journal-menu"
             >
-              {isMobileOpen ? (
-                <X className="h-5 w-5" strokeWidth={1.5} />
-              ) : (
-                <Menu className="h-5 w-5" strokeWidth={1.5} />
-              )}
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                aria-hidden
+              >
+                {isMobileOpen ? (
+                  <>
+                    <path d="M5 5.5c4.6 4.3 9.2 8.8 14 13" />
+                    <path d="M19 5.5c-4.6 4.3-9.2 8.8-14 13" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M4 7.2c5.3-.5 10.6-.2 16-.7" />
+                    <path d="M4 12.2c4.2.5 11.4-.3 16-.1" />
+                    <path d="M4 17.3c5.8-.7 10.2.2 16-.5" />
+                  </>
+                )}
+              </svg>
             </button>
           </div>
         </nav>
       </header>
 
       {isMobileOpen && (
-        <div
-          className="fixed inset-x-0 top-[var(--nav-height)] z-40 border-b border-[var(--color-rule)] bg-[var(--color-paper)] md:hidden"
-        >
-          <div className="page py-6">
-            <ul className="flex flex-col gap-1">
+        <div id="mobile-journal-menu" className="mobile-menu">
+          <div className="page mobile-menu__inner">
+            <p className="eyebrow">flip to</p>
+            <ul className="mobile-menu__list">
               {navLinks.map((link) => (
                 <li key={link.href}>
                   <a
                     href={link.href}
                     onClick={() => setIsMobileOpen(false)}
-                    className="block py-3 font-[var(--font-display)] text-2xl font-medium tracking-tight text-[var(--color-ink)]"
+                    className="mobile-menu__link"
                   >
                     {link.label}
+                    <span aria-hidden>→</span>
                   </a>
                 </li>
               ))}
             </ul>
-            <hr className="my-5 border-0 border-t border-[var(--color-rule)]" />
-            <button
-              onClick={() => {
-                setIsMobileOpen(false);
-                onOpenCommandPalette();
-              }}
-              className="font-[var(--font-mono)] text-xs uppercase tracking-[0.08em] text-[var(--color-ink-3)]"
-            >
-              ⌘ K — Command palette
-            </button>
+            {isHome && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileOpen(false);
+                  openCommandPalette();
+                }}
+                className="mobile-menu__palette"
+              >
+                ⌘K — command palette
+              </button>
+            )}
+            <p className="mobile-menu__note">
+              night flips the paper.
+            </p>
           </div>
         </div>
       )}

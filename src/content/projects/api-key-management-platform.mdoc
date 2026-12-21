@@ -1,0 +1,134 @@
+---
+title: API Key Management Platform
+kind: product
+year: "2025 — 2026"
+company: PT. Indonesia Indicator
+category: Security & Internal Tools
+featured: false
+order: 5
+description: >-
+  A self-hosted request, approval, and spend-tracking system for provider API
+  keys — encrypted at rest, audited, and wired to Telegram notifications and
+  provider usage APIs.
+lede: >-
+  When several teams depend on the same LLM providers, API keys become a
+  security and finance problem: who asked for one, who approved it, where is it
+  stored, and what is it costing this month? I built the internal platform that
+  answers all four.
+role: Full-Stack Engineer · Primary Builder
+timeline: Nov 2025 — Sep 2026
+team: Primary engineer · platform and operations stakeholders
+stack:
+  - Next.js 15 App Router
+  - React 18
+  - TypeScript
+  - NextAuth v5
+  - Prisma
+  - PostgreSQL
+  - AES-256-GCM
+  - shadcn/ui
+  - Tailwind CSS
+  - Telegram Bot API
+  - Zod
+  - Jest
+  - Docker
+metrics:
+  - figure: "AES-256-GCM"
+    label: Every stored provider key is encrypted with a per-row random IV and authentication tag
+    accent: true
+  - figure: "5"
+    label: Request states tracked from submitted through review and revocation
+    accent: false
+  - figure: "3"
+    label: Provider usage and cost shapes normalised into a single daily snapshot model
+    accent: false
+  - figure: "2"
+    label: Role-scoped surfaces — a self-service requester workspace and an admin control desk
+    accent: false
+achievements: []
+links: {}
+---
+Most teams do not notice their provider-key process is a risk until an audit or a surprise invoice arrives. A simple request turns into a spreadsheet, a direct message, a shared secret, and a monthly cost nobody can attribute to a project.
+
+I built the platform that replaces that path with a single, auditable lifecycle.
+
+## The problem
+
+Keys for model and AI providers were requested through chat and handed out informally. That created four gaps at once:
+
+- **No clear ownership.** A key might belong to a person, a service, or a pipeline, with no record of which project and environment it serves.
+- **No safe storage or reveal.** Plaintext keys were copied into messages and notes. Once shared, there was no reliable way to know whether a key was still active or who had seen it.
+- **No usage visibility.** Providers expose cost and token data in different shapes — per project, per workspace, per key, or per model. Comparing spend across providers was manual.
+- **No audit trail or process.** Approvals, rejections, revocations, and broken-key reports lived only in conversation history.
+
+The replacement needed to be simple enough for a teammate to use without training, strict enough for an administrator to trust, and useful after the key is issued.
+
+## What I built
+
+The platform is a Next.js 15 application backed by PostgreSQL and Prisma, with separate experiences for requesters and administrators.
+
+1. **Request workflow with a full lifecycle.** A user submits a request with provider, project and sub-project, project type, client, assignee, stage, and optional repository link. Requests move through `SUBMITTED → IN_REVIEW → APPROVED / REJECTED / REVOKED`, with an admin note and a complete status history. Users can track their own requests and edit details while the request is still open; admins review, approve, reject, or revoke from a dedicated desk.
+2. **Encrypted key custody.** Issued keys are encrypted with AES-256-GCM before they touch the database. Each record stores the ciphertext, a random 12-byte IV, and an authentication tag separately. The plaintext key is never stored, and the UI displays only a masked form with the provider prefix and last characters. Revealing a key is an explicit, audited action.
+3. **Provider configuration.** Administrators manage provider definitions and the organisation's own admin keys for usage reporting. Those admin credentials use the same encryption scheme, are masked in the UI, and are never exposed to requester surfaces.
+4. **Usage and cost sync.** A normalisation layer fetches spend and token data from provider APIs and upserts daily snapshots into one table. Providers differ: one reports cost per project and tokens per key, another reports cost per workspace and tokens per key, and another reports a running model-level total that has to be turned into a daily delta. The schema records the scope type explicitly so the dashboard can compare and attribute spend honestly instead of pretending every provider reports the same thing.
+5. **Telegram notifications.** A bot links a user's account to their platform identity and sends status updates when a request is approved, rejected, or revoked. Linking uses a short conversational flow with password confirmation, and the webhook validates every update.
+6. **Audit log.** Approvals, rejections, revocations, key reveals, and system actions are written to an audit table with actor, entity, timestamp, and optional metadata. The log is queryable per request and globally.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Application | Next.js 15 App Router, React 18, TypeScript | Requester and admin surfaces, server actions, route handlers |
+| Auth | NextAuth v5 (JWT sessions), bcrypt | Role-scoped access for users and administrators |
+| Data | PostgreSQL, Prisma 5 | Relational requests, keys, providers, usage snapshots, audit log |
+| Cryptography | Node `crypto`, AES-256-GCM | Per-row key encryption, authenticated decryption, masking |
+| UI | shadcn/ui, Tailwind CSS, Radix, Sonner | Dense admin tables, dialogs, forms, feedback |
+| Integrations | Provider usage APIs, Telegram Bot API | Spend synchronisation and account-linked notifications |
+| Validation and tests | Zod, Jest, Supertest | Request validation, crypto tests, API-level checks |
+| Delivery | Docker, PWA manifest | Self-hosted deployment and installable internal tool |
+
+## Architecture
+
+```text
+Requester               Admin                     Provider APIs
+   │                      │                           │
+   ▼                      ▼                           │
+Next.js app ── NextAuth v5 (role guards) ── Prisma ──┤
+   │                      │                           │
+   ├─ request CRUD        ├─ approve / reject / revoke
+   ├─ status timeline     ├─ issue encrypted key ─────┘
+   │                      ├─ reveal key (audited)
+   │                      └─ provider admin keys
+   │                                  │
+   ▼                                  ▼
+PostgreSQL  ◄── usage sync ── normalised UsageSnapshot
+   │
+   └── AuditLog (actor, entity, action, metadata)
+                 │
+                 └── Telegram bot ── linked user notifications
+```
+
+Every request is a first-class row. An approved request owns at most one `ApiKey` row, while usage snapshots link back to the provider's own key identifier so several requests fulfilled by the same upstream key can still be aggregated correctly.
+
+## Performance and reliability
+
+- **No plaintext at rest.** Keys and provider admin credentials are encrypted in the application layer; decryption only happens on the server for an authorised, audited action.
+- **Idempotent usage ingestion.** Daily snapshots are upserted on a composite key of provider, date, scope type, scope ID, and key ID, so re-running a sync does not double-count spend.
+- **Honest partial results.** Each provider records the time, status, and error of its latest sync, distinguishing a complete pull from a partial or failed one rather than silently showing stale numbers.
+- **Explicit attribution.** The schema encodes which scope carries cost versus tokens per provider, avoiding the common mistake of inventing per-key costs that the provider never reported.
+- **Audit durability.** Audit rows survive user deletion through a nullable actor relation with `SetNull`, so history remains readable after an account is removed.
+- **Operational check.** A lightweight health endpoint supports deployment and uptime checks.
+
+## The hard parts
+
+**Normalising spend without lying.** Providers disagree about what they can attribute. One gives cost at project level and tokens at key level; another gives cost at workspace level; another only exposes model-level running totals. I designed a snapshot model with an explicit scope type and documented each provider's semantics, then made the usage screen explain the attribution instead of displaying a misleading per-key number.
+
+**Encryption that is boring to use.** AES-256-GCM needs a unique IV per encryption and an authentication tag stored beside the ciphertext. The implementation validates the key length at startup, fails closed if the encryption key is missing, and stores the three parts in separate columns. Masking is handled separately so the UI never needs to decrypt just to render a list.
+
+**Account linking over chat.** Telegram linking cannot assume the sender is already authenticated. The bot walks the user through email and password verification, keeps only ephemeral in-memory state for the step, and refuses to relink an already-linked chat. Notifications then target the stored chat ID rather than a username that can change.
+
+**A workflow admins can defend.** Revocation had to be as visible as approval. Approvals, rejections, revocations, and reveals all write audit entries, and the request detail page exposes the sequence so an admin can explain any key's history months later.
+
+## What I took away
+
+Key management looks like a CRUD app until you add encryption, provider heterogeneity, and an audit obligation. The useful design move was to model the request as the centre of the system and treat the key, usage snapshots, notifications, and audit entries as consequences of that request. Once the lifecycle and the attribution rules were explicit in the schema, the UI became straightforward. The platform now gives the team a single place to ask, approve, store, monitor, and retire every provider key — without a secret in a chat thread.

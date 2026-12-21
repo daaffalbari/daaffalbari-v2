@@ -1,0 +1,193 @@
+---
+title: Prompt-to-Product Agent Platform
+kind: product
+year: "2025 — 2026"
+company: PT. Indonesia Indicator
+category: Agent Platform
+featured: true
+order: 1
+description: >-
+  One agent workspace that turns a prompt into a working app, research brief,
+  storybook, slide deck, document, or image — with tools, skills, live editing,
+  realtime streaming, and platform-wide observability.
+lede: >-
+  A chat reply is not a product. This platform carries a prompt all the way to
+  an artifact someone can open, edit, deploy, and keep working on — while
+  keeping hundreds of tools, multiple model providers, and long-running agent
+  sessions under control.
+role: AI Engineer · Platform Contributor
+timeline: 2025 — 2026
+team: Cross-functional product team
+stack:
+  - Python
+  - FastAPI
+  - Socket.IO
+  - PostgreSQL
+  - SQLAlchemy 2.0
+  - Redis
+  - Celery
+  - React 19
+  - TypeScript
+  - MCP / FastMCP
+  - Docker
+  - MinIO / S3
+  - Anthropic / OpenAI / Google / Vertex AI
+  - E2B / Docker sandboxes
+metrics:
+  - figure: "7+"
+    label: Creation surfaces from one workspace — apps, sites, storybooks, slides, research, documents, and media
+    accent: true
+  - figure: "100+"
+    label: Tools exposed through one shared agent tool layer across 13 categories
+    accent: false
+  - figure: "5+"
+    label: Model providers behind one session, with mid-thread switching and shared tool schemas
+    accent: false
+  - figure: "817"
+    label: Automated test modules protecting the platform's routes, agents, and project lifecycle
+    accent: false
+achievements: []
+links: {}
+---
+Most AI demos end with a wall of text. A team still has to copy that text into a document, rebuild it somewhere else, hand it to a designer, or ask an engineer to turn it into something real. The platform I worked on removes that last mile: the agent plans the work, uses tools, produces a file or app, and keeps the result editable inside the same project.
+
+I worked across the platform's backend, agent runtime, realtime layer, and product surfaces. It is not a single clever prompt — it is a large system that has to stay coherent while models stream, tools run in parallel, sandboxes fail, and users switch providers halfway through a conversation.
+
+## The problem
+
+Knowledge work does not fit inside one chat window. A user might want a landing page in the morning, a mobile prototype in the afternoon, a researched report with citations at night, and a slide deck for tomorrow's review. Each of those needs a different tool, a different output format, and a different review loop. Most tools solve one slice and lose context at the boundary.
+
+We wanted one workspace where the model could:
+
+- plan before acting, so the user can see the shape of the work before the first file is generated;
+- call real tools instead of pretending to use them;
+- keep project state, uploaded files, and chat history across long sessions;
+- produce artifacts a non-technical teammate can open, edit, and share;
+- stay debuggable when a multi-step agent run takes minutes rather than seconds.
+
+## What the platform does
+
+The platform exposes several creation modes behind one conversation and one project model.
+
+- **Build** — mobile apps, websites, storybooks, and media from a short brief. A visual Plan Mode lets the user review the plan before execution; after the first version exists, live editing keeps the artifact workable instead of forcing a rebuild.
+- **Research** — fast answers and multi-step deep research, including interactive report sites with structure, visuals, citations, and embedded Q&A.
+- **Documents and slides** — PDF extraction and creation, Excel formulas and charts, Word editing, PowerPoint manipulation, and prompt-to-deck slides with templates and collaborative editing.
+- **Agent work** — multi-step task planning, file attachments, code interpreter, text search, and reusable built-in or custom skills.
+- **Integrations** — connected services such as Gmail, Slack, GitHub, Notion, Google Calendar, Discord, Dropbox, and Canva through MCP-style connectors.
+- **Project delivery** — projects carry files, previews, versions, subdomains, managed databases, deployment state, and secrets, so generated work has somewhere real to live.
+
+## Technology used
+
+| Layer | Technology | Why it is there |
+|---|---|---|
+| API and services | Python, FastAPI | Domain-driven HTTP API with typed schemas and dependency injection |
+| Realtime | Socket.IO, typed event contracts | Streams agent output, plan updates, tool activity, and file events to the UI |
+| Persistence | PostgreSQL, SQLAlchemy 2.0 async, Alembic | Sessions, users, projects, files, billing, credits, and run history |
+| Cache and coordination | Redis, Celery | Caching, rate limits, cancel tokens, locks, MCP tool cache, scheduled work |
+| Agent runtime | Custom agent orchestration, tool routers, skills, MCP / FastMCP | One execution loop for built-in tools, external connectors, and custom skills |
+| Model routing | Anthropic, OpenAI, Google, Vertex AI, Cerebras | Provider-agnostic conversations with mid-thread model switching |
+| Execution | E2B, Docker, local sandboxes, git checkpoints | Isolated code execution and recoverable project state |
+| Storage | S3-compatible storage, MinIO | Uploaded files, generated artifacts, previews, and project assets |
+| Frontend | React 19, TypeScript | Project workspace, plan view, live previews, editors, and chat surfaces |
+| Observability | Database-backed performance recorder, structured logs, request tracing | Per-call latency, token, cache, and tool-failure metrics |
+
+## Architecture
+
+At the centre is a domain-driven FastAPI application wrapped by Socket.IO. The same event bus that drives the live UI also feeds the database event log and the performance recorder, so the user experience and the operational view come from one source of truth.
+
+```text
+Browser (React 19 + TypeScript)
+   │  HTTPS / Socket.IO
+   ▼
+FastAPI app
+   ├── middleware: CORS → session → request tracing → exception logging → GZip
+   ├── REST routers: auth, sessions, files, projects, slides, storybooks,
+   │                 credits, billing, settings, connectors, subdomains
+   └── Socket.IO gateway (21 command handlers)
+          └── Agent run service
+                 ├── plan / query / continue handlers
+                 ├── model router (provider + effort can change mid-thread)
+                 ├── 100+ tools across 13 categories
+                 ├── built-in and custom skills + MCP tools
+                 ├── sub-agent runner (parallel tasks, bounded wait)
+                 └── sandbox runner (E2B / Docker / local) + git checkpoints
+
+Run lifecycle events
+   └── PubSub.publish(topic, event)
+          ├── Socket.IO callback → room broadcast → live interface
+          ├── database callback → application_events
+          └── performance recorder → async queue → PostgreSQL
+
+Persistence and infrastructure
+   ├── PostgreSQL (SQLAlchemy async) + Redis + Celery
+   ├── S3 / MinIO object storage
+   └── APScheduler cron jobs (cleanup, quotas, deployment reconciliation)
+```
+
+A typical build run looks like this:
+
+1. The browser sends `chat_message` over Socket.IO with the session token.
+2. A command handler routes the message to the query, plan, or continue flow.
+3. The agent run service builds the run context, resolves the selected model, and loads the relevant tools and skills.
+4. The model streams thoughts and tool calls. Each tool executes through a controlled layer; code runs in a sandbox, and project changes are checkpointed with git.
+5. Every event is published to the event bus, broadcast to the session room, persisted for history, and measured for performance.
+6. When the user moves between creation modes, previews, or a deploy step, the same project/session model and file layer stay underneath.
+
+## What happens when the browser disconnects?
+
+Imagine asking the agent to build a signup page for a reading room. You
+approve the plan and the agent starts creating files. Then your laptop switches
+networks and the live updates stop. When you reopen the project, would you
+know whether the agent was still working, had finished, or needed your input?
+
+{% researchVisual visual="agent-run-walkthrough" /%}
+
+The walkthrough illustrates three parts of the system. **Run events** describe
+what happened, such as a tool finishing or a preview becoming available.
+**Session history** keeps the conversation and the context needed to pick up
+the work. **Project files and checkpoints** preserve the artifact itself.
+Saving those separately gives the interface somewhere to look when it
+reconnects, even if the last live message never reached the browser.
+
+An important detail is that reconnecting the interface and retrying a tool
+are different operations. The interface can reconnect and show saved state
+without starting the build again. If a tool fails, a checkpoint gives the
+team a place to inspect what was written and decide whether to continue or
+retry. A preview should reflect the files that actually exist.
+
+## What we delivered
+
+One workspace could take a prompt through planning, tool use, preview, and
+editing. The platform supported **7+ creation surfaces** and **100+ tools**
+through a shared tool layer. I worked across the backend, agent runtime, and
+realtime interface, where an update needed to stay understandable to the user
+and traceable to the operation that produced it.
+
+## Performance and reliability
+
+The platform is large enough that performance cannot be a single optimisation. It is a set of contracts that keep latency, cost, and failure contained.
+
+- **Streaming instead of polling.** Agent runs emit typed events over Socket.IO through an event bus with 44 event types and 21 realtime command handlers. The interface updates as tokens, plans, tool calls, and file changes arrive, instead of waiting for one long request to finish or hammering a status endpoint.
+- **Measurement on the hot path without slowing it down.** The performance recorder writes one row per LLM call and tool call: time to first token, duration, input/output tokens, cache-read and cache-write tokens, output speed, and tool success/failure. Writes happen on a dedicated async queue, so pub/sub dispatch never waits on PostgreSQL; a failed telemetry write is logged, not raised. The admin view tracks token-speed percentiles, cache-hit ratio, tool failure rates, and an 8-second first-token target.
+- **Retry discipline across providers.** Provider SDK retries are disabled and replaced with one uniform retry wrapper: up to 10 retries with a fixed 3-second delay. That prevents two layers of retries from multiplying into a retry storm. Model calls keep a 600-second timeout, while streaming HTTP connections allow a 900-second read window with a 30-second connect timeout.
+- **Connection reuse and payload compression.** The async HTTP client is configured for up to 1,000 connections and 200 keep-alive connections, so provider calls and media fetches reuse sockets instead of reconnecting on every turn. GZip middleware reduces response size for large JSON payloads and project data.
+- **Prompt caching for human-paced work.** Long build sessions often pause while a user reads or edits. The Anthropic path uses an extended one-hour cache TTL rather than the default five-minute window, and caches the system prompt and conversation, avoiding a full-context reprocess on nearly every turn of a long session.
+- **Cooperative cancellation and recovery.** Redis-backed cancel tokens and session locks let a user stop a run without killing the process. Automatic git checkpoints preserve project state across tool failures, and sub-agents run in parallel with a bounded grace period rather than hanging the parent run indefinitely.
+- **Scale backed by tests.** The backend spans more than 1,190 Python modules. 817 test modules cover API routers, auth, billing, credits, sessions, files, projects, realtime events, sandboxes, and integration lifecycles. That matters for a platform where a change to tool loading can otherwise break every creation surface at once.
+
+The result is a system where a slow model, a dropped connection, a bad tool call, or a user switching models does not turn into a dead session. The UI keeps streaming, the run can recover or retry, and the team can see which model or tool is actually causing the slowdown.
+
+## The hard parts
+
+The interesting engineering was not calling a model. It was keeping many models, tools, files, and interfaces behaving like one product:
+
+- **Tool isolation under concurrency.** Parallel tool calls, dropped connections, and timeouts all had to leave the session in a state the user could continue from.
+- **Provider-agnostic sessions.** Switching providers or models mid-thread must not break saved chats, tool schemas, or image handling. Each provider has different message shapes and capabilities.
+- **Session and auth expiry.** Long builds outlive short-lived tokens. The platform has to preserve the run, reconnect the socket, and let the user resume without losing the plan or generated files.
+- **Editable artifacts.** A generated site or slide deck is not a disposable blob. Projects need previews, versions, file mappings, and a path to publish or deploy.
+- **One path for every capability.** Built-in tools, custom MCP tools, skills, and integrations share a loading and execution contract, so adding a capability does not mean rebuilding the chat loop.
+- **Deployment surface.** Static sites, full-stack projects, managed databases, subdomains, secrets, and duplicate projects each add lifecycle rules — provisioning, cleanup, and failure recovery.
+
+## What I took away
+
+A serious agent platform is mostly contracts: one session model, one tool protocol, one event vocabulary, one artifact lifecycle, and clear guardrails around execution. Prompts get the demo; contracts make the product reliable. Once those contracts are in place, a new creation mode or integration becomes product work instead of a new architecture.

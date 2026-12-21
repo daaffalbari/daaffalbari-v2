@@ -1,0 +1,152 @@
+---
+title: Visual Content Agent API
+kind: product
+year: "2025 — 2026"
+company: PT. Indonesia Indicator
+category: Multimodal Agents
+featured: true
+order: 3
+description: >-
+  A production agent service that turns prompts, data, and documents into
+  editable infographics, slide decks, brochures, mindmaps, network graphs,
+  narrated presentations, and downloadable PPTX files.
+lede: >-
+  Text models write; this service ships visual artifacts. One API turns intent
+  into HTML-first visual content, reviews its own rendered output, repairs what
+  is broken, exports the formats teams actually use, and lets them edit the
+  result without starting over.
+role: AI Engineer · Service Author
+timeline: Jul 2025 — Nov 2026
+team: Primary engineer · internal AI team
+stack:
+  - Python
+  - FastAPI
+  - Agno
+  - LiteLLM
+  - Redis
+  - S3
+  - Playwright / browser capture
+  - python-pptx / PptxGenJS / E2B
+  - Pillow
+  - ECharts / MapLibre / Mapbox
+  - Elasticsearch
+  - Langfuse / OpenTelemetry
+  - Docker
+  - pytest
+metrics:
+  - figure: "10+"
+    label: Visual output modes behind one request contract — infographics, brochures, decks, mindmaps, graphs, maps, video, and images
+    accent: true
+  - figure: "3"
+    label: Delivery formats from one editable source — PDF, native PPTX, and narrated video
+    accent: false
+  - figure: "24"
+    label: Automated test modules covering routes, handlers, edit mode, fallbacks, sandbox lifecycle, visual QA, and usage accounting
+    accent: false
+  - figure: "2-step"
+    label: Visual QA loop — render and screenshot, critique and probe, then repair blocking defects before export
+    accent: false
+achievements: []
+links: {}
+---
+A chat reply rarely fits into a slide deck or a client report. This service turns a request into a rendered visual asset, keeps the source editable, checks what it actually looks like, and handles the unglamorous lifecycle around it: jobs, retries, exports, storage, cleanup, and usage accounting.
+
+I designed and built the service as a FastAPI microservice that orchestrates specialized content agents behind one shared request contract. The interesting part is not that an LLM can produce an HTML page — it is making a dozen creative workflows behave like one dependable product.
+
+## The problem
+
+Teams need many kinds of visual content — one-pagers, infographics, decks, brochures, concept maps, network views, map scenes, even short narrated presentation videos — and they need them fast. A single model call can produce a plausible HTML snippet, but it breaks down when you need consistent output across formats, reliable exports, retries, long-running jobs, and a way to revise one section without regenerating everything.
+
+Visual output also has failure modes that plain text does not. A page can be generated successfully and still be blank, clipped, overflowing, or missing data. The service needed to inspect the rendered result, not just trust the model's HTML.
+
+## What I built
+
+The service exposes a FastAPI API where each content type plugs into the same handler pipeline: build the agent, generate the artifact, upload the source and preview to S3, optionally run visual QA, export PDF or PPTX when needed, update Redis-backed job status, log usage, record history, and clean up the workspace.
+
+The handler layer uses the template-method pattern and protocol-based dependency injection, so adding a new visual format shares one lifecycle instead of copying infrastructure code. The API supports both asynchronous jobs and synchronous `wait=true` calls for callers that want to block for the result.
+
+The visual surface covers:
+
+- **Infographics** — standalone pages plus variants for data storytelling, 3D map scenes, network layouts, and simulation-style views.
+- **Brochures and documents** — multi-section brochure pages and rendered presentation assets.
+- **Slide decks** — HTML slides, image-driven visual decks, native PPTX export, and slide-deck-to-video generation with selectable voices.
+- **Diagrams** — mindmaps, network graphs, concept maps, and generated images.
+- **Immersive views** — 3D map scenes, navigation views, animated simulation layouts, and tactical-style visualizations.
+- **Edit mode** — focused changes to an existing visual without a full redesign.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| API | Python, FastAPI, Pydantic | Typed endpoints, sync/async modes, background dispatch |
+| Agent framework | Agno, specialized agent classes | Infographic, brochure, slide, PPTX, visual slide, video, simulation, map agents |
+| Model routing | LiteLLM, OpenRouter, Anthropic, Google, OpenAI | Per-agent model choice, request overrides, fallback chains |
+| Realtime job state | Redis | Job and visualization records, status transitions, TTL cleanup |
+| Storage | S3-compatible storage | HTML artifacts, previews, PDFs, PPTX files, versioned edit outputs |
+| Rendering | Browser screenshot service, Playwright, DOM probes | Visual QA, screenshot capture, layout inspection |
+| Export | PDF renderer, python-pptx, PptxGenJS in E2B sandbox | PDF and native editable PowerPoint output |
+| Visual tooling | ECharts, MapLibre, Mapbox, Pillow | Charts, maps, graph layouts, image composition |
+| Knowledge and skills | Skill registry, 12 skill packs, Elasticsearch | Infographic patterns, chart/map guidance, history and telemetry |
+| Observability | Langfuse, OpenTelemetry, usage ledger, credit service | Tracing, token accounting, per-user usage and billing signals |
+| Testing | pytest | 24 test modules covering agents, handlers, routes, fallbacks, sandbox, QA, and accounting |
+
+## Architecture
+
+```text
+POST /api/{infographic|brochure|slide_deck|slide_deck_pptx|mindmap|
+              network|video_presentation|image_generation|...}
+   │
+   ▼
+FastAPI route
+   ├── validate request (GenerateRequest or a typed subclass)
+   ├── create job + visualization mapping in Redis (TTL 1 hour)
+   ├── return job_id + predicted S3 / PDF / PPTX URLs immediately
+   └── dispatch background task (or wait=true for sync callers)
+          │
+          ▼
+     BaseContentHandler.process  (one template method for every format)
+          ├── build the right agent from per-agent model config
+          ├── generate artifact with tools, skills, and sandbox
+          ├── upload HTML + assets to S3
+          ├── optional Visual QA:
+          │      screenshot → DOM probe + visual critic
+          │      blocking defects? → targeted repair → verify again
+          ├── export PDF and/or native PPTX
+          ├── update Redis status, usage ledger, Elasticsearch, credits
+          └── clean up session workspace files
+
+GET /api/status/{job_id}
+   └── reads Redis job record: process | finish | error + result URLs
+```
+
+Edit mode is a different branch through the same handler. Instead of generating from scratch, the service downloads the existing HTML from S3, gives the agent file-view and focused string-replace tools, and runs an edit loop. The result is uploaded to a new versioned key (for example `_v2.html`) while the original stays intact, so a user can revise one heading or chart without accepting a fresh, unpredictable redesign.
+
+A pending-job finalization endpoint adds a second workflow: an upstream agent can start a job, keep researching, then submit a final answer later. The service rewrites and templates that answer, attaches the original request context, and dispatches the actual rendering. Finalization uses Redis `WATCH`/`MULTI` to atomically claim a pending job, so two concurrent requests cannot both render the same job.
+
+## Performance and reliability
+
+- **Async-first API keeps the request path short.** The default call creates the job in Redis and returns immediately with a `job_id` and predicted output URLs. The actual model work and rendering happen in a background task; clients poll status instead of holding an HTTP connection open for an LLM agent run. Synchronous mode remains available when a caller explicitly asks for it.
+- **Redis status survives restarts and shared workers.** Job records and visualization mappings are stored with a one-hour TTL, with `process`, `finish`, and `error` states. Any API instance can read the same job state, unlike an in-process dictionary, and finished records expire automatically instead of growing forever.
+- **Three layers of model resilience.** Each agent gets 3 retry attempts. On a billing error, the service first tries a backup API key before switching providers. If the primary provider stays down, it builds a fallback agent with the same tools, session, prompt override, and hooks, then retries. A final direct-provider fallback is available when configured. Image models have their own fallback path too.
+- **PPTX checkpoint recovery.** The native PPTX agent saves validated progress checkpoints. If the primary model fails mid-deck, the fallback resumes from the last good checkpoint and continues instead of regenerating the whole presentation from zero.
+- **A repeat guard for runaway tool loops.** Production traces showed the same failing `str_replace` call resent 20 times, the same `get_geo_json` call 33 times, and even two skill-reference lookups alternating 866 times — each turn resending roughly 50,000 tokens of context. The `RepeatGuard` hook counts identical tool calls until a state-changing call runs, returns the earlier result instead of re-running a duplicate, and stops the run after three refused repeats so resume logic can restart with a fresh context. This directly cuts wall-clock time and token spend on stuck runs.
+- **Hard time bounds.** Agent runs have a 1,200-second hard timeout, screenshot capture has a 90-second HTTP timeout, and retry loops are bounded. A failed job reaches an error state instead of hanging indefinitely.
+- **Visual QA catches what text checks cannot.** For supported content types, the service renders the uploaded page, captures a screenshot, runs a deterministic DOM probe, and asks a vision critic to inspect layout and content. If blocking defects are found, a repair pass edits the HTML and re-verifies. The probe acts as ground truth where it measured the live DOM, so a critic that misses a blank map or broken layout cannot discard hard evidence. A QA failure never fails a generation that itself succeeded — the original output is kept.
+- **One lifecycle for every format.** Because every content type shares the same handler contract, cleanup, S3 upload, status updates, token accounting, Elasticsearch ingestion, and error notifications are implemented once. That is why 10+ visual modes can stay consistent without 10 copies of the infrastructure.
+- **Test coverage for the failure paths.** 24 test modules exercise routes, handlers, edit mode, image-model fallback, OpenRouter routing, PPTX fallback, sandbox lifecycle, visual QA, run budget, tool-loop hooks, usage ledger, and geospatial utilities. The tests focus on the places where multimodal agents actually break.
+
+The service also records structured request logs, traces agent runs through Langfuse/OpenTelemetry, and writes token usage into an internal usage ledger and credit service. That makes generation cost and latency visible per user, per visualization, and per agent type rather than hiding behind one aggregate number.
+
+## The hard parts
+
+The challenge was making a dozen creative workflows feel like one dependable product:
+
+- **Consistent exports and cleanup.** Every format produces source HTML plus optional PDF/PPTX/video. Temporary workspaces must be cleaned up, but assets referenced by the final artifact must survive.
+- **Partial failures.** A model can succeed while image generation fails, or PPTX export can fail after HTML succeeds. Each path needs a graceful fallback and an honest status instead of throwing away the whole job.
+- **Editable HTML.** The source has to remain readable and patchable after generation, which is why HTML-first artifacts and focused edit tools matter more than opaque image-only output.
+- **Provider portability.** Different agents need different models: a strong reasoning model for layout, a cheaper model for rewriting, an image model for visuals. Routing them through one provider abstraction keeps each agent portable and lets a request override its model without touching handler code.
+- **Visual truth.** Asking a vision model “does this look okay?” is not enough. Combining screenshots, DOM measurements, console errors, and failed network requests makes visual QA much harder to fool.
+
+## What I took away
+
+Multimodal products win on the pipeline around the model. A clean handler contract, a durable status store, file-backed artifacts, bounded retries, and a feedback loop between visual review and repair did more for reliability than any individual prompt rewrite. Generating the first draft is the easy part; making it inspectable, editable, exportable, and recoverable is the product.

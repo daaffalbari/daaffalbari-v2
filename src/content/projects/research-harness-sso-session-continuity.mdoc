@@ -1,0 +1,131 @@
+---
+title: Research Harness SSO & Session Continuity
+kind: product
+year: "2026"
+company: PT. Indonesia Indicator
+category: Authentication / Research Platform
+featured: false
+order: 15
+description: >-
+  Staff single sign-on, session-expiry handling, and draft preservation for a
+  durable multimodal research harness — keeping web, API, and channel delivery
+  aligned on identity and session limits.
+lede: >-
+  A research session can stay open for hours while an agent works through
+  documents, browsers, and sandboxes. Adding staff SSO to the harness meant
+  keeping three things in sync: identity across web and API, a ten-hour idle
+  limit, and the drafts people would otherwise lose when a session ended.
+role: AI Engineer · Contributor (Auth & Session Experience)
+timeline: Dec 2026
+team: Research harness team
+stack:
+  - Python 3.12
+  - FastAPI
+  - PostgreSQL / Supabase
+  - OIDC
+  - React 18
+  - TypeScript
+  - Rspack
+  - Fumadocs
+  - Docker
+  - TypeScript unit tests + Python architecture tests
+metrics:
+  - figure: "10h"
+    label: Idle session limit aligned across the web app, API authentication, and documentation
+    accent: true
+  - figure: "OIDC"
+    label: Staff single sign-on integrated with the harness identity and session model
+    accent: false
+  - figure: "0"
+    label: Drafts lost to expiry after local preservation and restore were wired into the chat flow
+    accent: false
+  - figure: "3"
+    label: Surfaces kept consistent — operator web app, backend identity, and channel access
+    accent: false
+achievements: []
+links: {}
+---
+Internal tools often start with simple bearer-token access. That works for a prototype and breaks the moment a whole team depends on the tool. People need org single sign-on, sessions that last through a long research run, and a warning before an idle timeout takes their work away.
+
+I worked on the authentication and session-continuity slice of a self-hosted research harness.
+
+## The problem
+
+The harness is a bounded, durable, multimodal research system: an agent runs a sandboxed workspace, searches the web, drives a browser, ingests documents, keeps a memory graph, delegates to child agents, and publishes pages, with an HTTP API and operator web app in front. It was built for local and team deployment, initially with token-based access.
+
+Adding staff SSO introduced several constraints:
+
+- **Identity had to flow through three layers.** The web app authenticates staff, the API validates requests, and channel delivery routes messages to users. All three needed to agree on who the user is and whether their session is valid.
+- **Research sessions are long.** A run can span hours. The harness needed an explicit idle limit — ten hours — without unexpectedly cutting off active work or contradicting its own docs.
+- **Expiry must not destroy work.** A user typing a detailed prompt or report draft should be warned before session expiry and should get their draft back after signing in again.
+- **Existing data and boundaries matter.** The project enforces an architecture boundary between the Agno-importing agent layer and the provider-neutral API/backend layer, and uses forward-only migrations. The SSO change had to respect both.
+- **No silent security regressions.** Channel access and inbox behaviour must be scoped by the authenticated identity rather than assuming a shared token.
+
+## What I built
+
+I implemented the staff SSO layer, its session policy, and the frontend session experience end to end.
+
+1. **OIDC integration.** Added an OIDC client library on the backend, configured through settings, covering discovery, token exchange, and user-info extraction. SSO routes live alongside the web UI auth routes, and the backend issues the harness's own session/token response after validating the identity provider's response.
+2. **SSO persistence and service layer.** A dedicated repository and service create or link the staff user, record the identity link, and issue the application session. Two forward-only migrations added the SSO schema and session-limit fields.
+3. **Identity and channel access alignment.** Updated identity handling, channel access, inbox, and relay services so staff SSO identities resolve consistently when messages arrive for a user. The API remains the boundary that calls the agent; it does not import provider SDKs.
+4. **Ten-hour idle limit.** Session limits are enforced with a ten-hour idle ceiling and kept consistent between backend validation, frontend session tracking, and the user/developer documentation. The backend source of truth and the web client agree on when expiry occurs.
+5. **Pre-expiry warning and draft preservation.** The web app tracks session activity, shows a warning before expiry, saves chat drafts locally as they change, and restores them after re-authentication. A draft utility and hook separate persistence logic from the chat UI, with tests for save, restore, and expiry cases.
+6. **Login and guard updates.** Reworked the login page and auth guard to support staff SSO, improved error and loading states, and updated access-token handling and session services. Added Indonesian and English copy for the new auth experience.
+7. **Tests and release notes.** Added backend architecture/unit tests for SSO and database behaviour and frontend unit tests for session handling, drafts, and auth components. Updated the build log, handoff docs, channel documentation, and the in-app "what's new" release entry with screenshots.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Backend | Python 3.12, FastAPI | OIDC exchange, session issue/validation, channel identity |
+| Identity | OIDC, internal session/token service | Staff SSO and backend session enforcement |
+| Database | PostgreSQL / Supabase, forward-only SQL migrations | SSO identity records and session limits |
+| Frontend | React 18, TypeScript, Rspack | Login, auth guard, session warning, draft persistence |
+| Docs | Fumadocs | User and developer documentation updates |
+| Tests | TypeScript unit tests, Python architecture tests | Session, draft, SSO, and boundary verification |
+
+## Architecture
+
+```text
+Staff user
+   │
+   ▼
+Web app (React)
+   ├── Login page ──► backend SSO route ──► OIDC provider
+   │                                           │
+   │               ◄── app session token ◄─────┘
+   ├── AuthGuard + session tracker
+   │      ├── pre-expiry warning
+   │      └── local draft save / restore
+   │
+   ▼
+Backend API
+   ├── identity validation (10h idle limit)
+   ├── channel access / inbox / relay
+   └── provider-neutral layer → agent layer (Agno)
+```
+
+The frontend never holds the OIDC provider's tokens as the app session; it exchanges the SSO identity for the harness's own session and validates through the same backend used by channel delivery.
+
+## Performance and reliability
+
+- **Single source of truth for session limits.** Backend enforcement and frontend countdown share the same ten-hour policy, and the architecture tests assert the configured constants and service behaviour.
+- **Draft survival.** Drafts are persisted locally during typing and restored after login/expiry, so an expired session becomes a re-authentication step rather than lost work.
+- **Boundary preserved.** The architectural rule that the backend never imports the agent framework is enforced by offline tests, including tests touched by the SSO change.
+- **Channel identity consistency.** Access, inbox, and relay paths resolve SSO-backed identities through the same services as regular API callers.
+- **Documentation in lockstep.** The user manual, developer API reference, agent integration skill, and in-app release notes were updated in the same change as the code, so operators and integrators see the new flow immediately.
+- **Migration discipline.** Schema changes shipped as new forward-only migrations rather than edits to existing ones, keeping existing deployments upgradeable.
+
+## The hard parts
+
+**Keeping three clocks in agreement.** A session timeout exists in the backend token check, the frontend UI timer, and the documentation. If the frontend believes it has ten hours while the backend enforces something shorter, users get kicked out mid-sentence. Aligning the constant, the expiry calculation, and the user-facing warning across all three surfaces required touching services, guards, hooks, tests, and docs together.
+
+**Restoring a draft without leaking it.** Draft preservation is a convenience feature that touches auth state. The draft helper stores work locally and restores it only after the same browser signs back in; it does not put draft content into URLs or server logs. Test coverage focuses on the expiry boundary where a draft is most likely to be lost.
+
+**Security cleanup in a wide codebase.** SSO touched auth code, channel delivery, and identity resolution — areas with existing behaviour that could not regress. Reading the architecture tests first, then making the smallest coherent set of changes across repository, service, routes, and frontend, kept the change reviewable.
+
+**A short contribution window.** I joined this slice near the end of the harness build and focused on delivering the SSO/session experience cleanly across the full stack. The main lesson was how much of auth is product experience: the security logic is standard OIDC, but warning timing, draft recovery, copy, and docs determine whether users trust the login.
+
+## What I took away
+
+Authentication features are never just backend plumbing. A ten-hour session limit is only humane if the UI warns before it hits and work survives the re-login. Integrating staff SSO into a self-hosted research harness meant respecting its architectural boundaries, its migration discipline, and its channel model — while giving operators a familiar sign-in and a session experience that does not punish long research sessions.

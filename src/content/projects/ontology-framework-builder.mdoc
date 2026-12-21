@@ -1,0 +1,143 @@
+---
+title: Ontology Framework Builder
+kind: product
+year: "2026"
+company: PT. Indonesia Indicator
+category: Knowledge Systems / Agents
+featured: false
+order: 11
+description: >-
+  A multi-agent pipeline that reads raw database schemas and domain context,
+  then produces a validated ontology, module specifications, cross-module links,
+  and an implementation-ready report.
+lede: >-
+  Turning a database schema into a coherent domain framework is slow knowledge
+  work: naming entities, grouping tables into modules, deciding relations, and
+  documenting it consistently. I built a pipeline of four specialist agents and
+  a deterministic assembly layer that does the heavy drafting — without letting
+  the model drift across modules or crash the run.
+role: AI Engineer · Primary Builder
+timeline: Apr 2026
+team: SOLO engineer · knowledge systems stakeholders
+stack:
+  - Python 3.12
+  - Pydantic v2
+  - Agent SDK (eb_labs)
+  - OpenRouter
+  - FastAPI / AG-UI
+  - S3
+  - Brave Search
+  - aiohttp
+  - BeautifulSoup
+  - pytest
+  - Docker
+metrics:
+  - figure: "4"
+    label: Specialist agents — data engineer, architect, module builder, and report writer
+    accent: true
+  - figure: "0"
+    label: LLM calls left in final assembly after replacing the assembler agent with deterministic template rendering
+    accent: false
+  - figure: "1"
+    label: Shared Pydantic contract layer checked into the pipeline for every intermediate artifact
+    accent: false
+  - figure: "Resume-safe"
+    label: Pipeline state persisted per stage so a failed or interrupted run can continue without starting over
+    accent: false
+achievements: []
+links: {}
+---
+An ontology is a map of a business expressed in data. Producing one from an existing database is not a single generation — it is analysis, architecture, specification, and documentation, and each stage depends on the previous one.
+
+I built the pipeline that takes a schema and source material through those stages while keeping the output consistent and inspectable.
+
+## The problem
+
+The team needed to turn unfamiliar database schemas into a reusable ontology framework and module blueprint. Doing that manually was slow, and doing it with one large prompt failed in predictable ways:
+
+- **Schemas are large.** A single prompt with hundreds of columns blows the context budget and produces shallow summaries.
+- **Modules must agree with each other.** Entities, IDs, and field names that appear in two modules have to match, and cross-module relations must reference the same canonical identifiers.
+- **Model output varies.** Free-form output made it hard to validate, resume, or diff a run.
+- **Long runs fail halfway.** A tool error or token overrun could lose the work of earlier stages.
+- **Assembly should not be creative.** Combining validated module artifacts into a report should be a deterministic operation, not another model call that can rewrite the content.
+
+## What I built
+
+The pipeline runs a typed, resumable workflow with four agents and a set of deterministic services.
+
+1. **Intake and schema parsing.** The pipeline accepts raw DDL or JSON schema definitions and runs a universal schema dispatcher that produces a normalised schema index — tables, columns, primary and foreign keys, indexes. The data engineer receives a parsed schema summary rather than a raw URL or an unbounded DDL dump, and the index is stored as a typed contract.
+2. **Data Engineer agent.** Analyses tables and columns, identifies domains, clusters related tables, scores table confidence and quality, and records candidate external data or OSINT sources when relevant. Its output conforms to Pydantic schemas so downstream stages can rely on it.
+3. **Architect agent.** Works in a deliberate two-call pattern: first a narrative architecture pass, then a structured JSON metadata call. This yields module boundaries, proposed structures, focus areas, primary relations, and ontology paths without asking one response to carry both long reasoning and exact schema.
+4. **Module Builder agent.** Builds each module independently with per-module schema scoping, so the model only sees the relevant tables while still receiving canonical IDs and contracts. It produces module drafts with field groups, references, AI logic, validation rules, and relations.
+5. **Cross-module and deterministic assembly.** Cross-module builders compute shared relations and the cross-module section deterministically. The final assembler is a deterministic template renderer — I replaced the earlier LLM-based assembler with this after proving the structured artifacts already contained everything needed. Module IDs have a single source of truth across the pipeline.
+6. **Report Writer and output.** A report writer turns the assembled framework into a readable document, while an output writer saves artifacts and uploads the result to S3. S3 outputs are namespaced by run ID so re-runs never overwrite previous deliverables.
+7. **Pipeline state and resume.** A `PipelineRun` object tracks stage outputs and status. Mutations are protected with a lock, writes are atomic with unique temporary files, and state is persisted so a run can resume. An approved-state store records accepted outputs.
+8. **Knowledge and search tools.** Agents can call Brave Search, URL data tools, database inspection tools, and internal knowledge utilities to gather domain context, subject to explicit input-routing rules.
+9. **Test suite.** Unit tests cover schema parsing, contracts, architect metadata, assembler service, cross-module building, resume logic, and state store; integration tests cover end-to-end mock runs, error propagation, persistence, and pipeline execution.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Runtime | Python 3.12, `eb_labs` Agent | Agent loop, tools, structured output, prompt routing |
+| Models | OpenRouter (Anthropic Claude) | Analysis, architecture, module drafting, report writing |
+| Contracts | Pydantic v2 | Typed schema index, clusters, module drafts, scorecards, outputs |
+| Pipeline | Custom services, `PipelineRun`, atomic writes | Stage orchestration, resume, locking, assembly |
+| Interfaces | FastAPI / AG-UI, CLI | Operator surface and local execution |
+| Storage | S3 (boto3), local artifact store | Deliverables and run history |
+| Tools | Brave Search, aiohttp, BeautifulSoup | External context gathering |
+| Testing | pytest, fakes and mock data | Unit and integration verification |
+
+## Architecture
+
+```text
+DDL / JSON schema ──► universal schema parser ──► schema_index
+                                                    │
+                                                    ▼
+                                           Data Engineer agent
+                                     clusters · confidence · quality
+                                                    │
+                                                    ▼
+                                             Architect agent
+                                   call 1: narrative  call 2: JSON metadata
+                                                    │
+                          ┌─────────────────────────┴─────────────────────────┐
+                          ▼                                                   ▼
+                 Module Builder agent                                Module Builder agent
+                 (scoped schema + IDs)                               (scoped schema + IDs)
+                          │                                                   │
+                          └─────────────────────────┬─────────────────────────┘
+                                                    ▼
+                                    deterministic assembler +
+                                    cross-module builders
+                                                    │
+                                                    ▼
+                                           Report Writer agent
+                                                    │
+                                                    ▼
+                                  output writer + S3 (run-id namespaced)
+```
+
+## Performance and reliability
+
+- **Token budgets treated as an engineering constraint.** I right-sized `max_tokens` per stage and added a defensive Tier-2 schema renderer so large schemas degrade gracefully instead of failing an agent call outright.
+- **Deterministic assembly.** Removing the assembler's LLM call eliminated a whole class of drift and made the output reproducible from module artifacts.
+- **Concurrency safety.** The pipeline run uses a re-entrant lock and unique temporary filenames for atomic writes, fixing a race observed when concurrent updates touched state or output files.
+- **Resume and persistence.** Stage outputs persist to the run store, so an interrupted pipeline can continue from the last completed stage.
+- **Startup safety.** I removed Python-execution tools from the data engineer and architect agents after discovering they could terminate the server process; context gathering now happens through bounded HTTP and search tools.
+- **Input routing discipline.** Each agent receives the precise representation it needs — parsed schema summary for the data engineer, scoped table slices for module builders, canonical module metadata for cross-module builders — encoded explicitly in prompts and tool contracts.
+- **Run isolation.** S3 artifacts include the run ID, so repeated runs are auditable and side-by-side comparable.
+
+## The hard parts
+
+**Consistency across modules.** Module builders work independently for context reasons, but their outputs must line up. Keeping module IDs in one canonical registry, passing shared metadata into each builder, and computing cross-module relations in code solved the drift that appeared when each builder invented its own IDs.
+
+**Keeping large schemas inside the window.** Feeding full DDL to every agent was wasteful and often impossible. Parsing schemas into an index first, then scoping each stage to the slices it needs, made both cost and answer quality better. The universal dispatcher let the same pipeline accept DDL and JSON inputs without separate prompts.
+
+**Making agent tool failures boring.** One early design gave agents a Python execution tool. A stray exception or exit call could take down the whole server. Removing that capability and replacing it with targeted tools turned a process-level failure into a normal tool result.
+
+**Deciding when to stop using an LLM.** The assembler agent was the obvious candidate for removal once the contracts were stable. Comparing deterministic template output against the LLM assembler made the tradeoff clear: assembly is formatting, not reasoning, and deterministic code is faster, cheaper, and reproducible.
+
+## What I took away
+
+The leverage in this pipeline came from contracting every stage. Once each artifact had a schema, once schemas were parsed before agents saw them, and once assembly was deterministic, the models could be powerful where reasoning helped and harmless everywhere else. Bounded inputs, canonical IDs, atomic state, and a resume path turned a fragile long prompt into a pipeline that could be tested and trusted.

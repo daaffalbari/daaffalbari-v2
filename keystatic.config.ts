@@ -1,4 +1,17 @@
 import { config, fields, collection } from "@keystatic/core";
+import { block } from "@keystatic/core/content-components";
+import { researchVisuals } from "./src/lib/research-visuals.mjs";
+
+const researchVisual = block({
+  label: "Interactive research visual",
+  schema: {
+    visual: fields.select({
+      label: "Visual",
+      options: researchVisuals,
+      defaultValue: "topic-coherence",
+    }),
+  },
+});
 
 /**
  * Keystatic CMS — content source of truth for projects/research case studies
@@ -159,12 +172,21 @@ export default config({
         links: fields.object({
           live: fields.url({ label: "Live URL" }),
           github: fields.url({ label: "Source URL" }),
-          video: fields.url({ label: "Video URL" }),
+          video: fields.url({
+            label: "Video URL",
+            description:
+              "YouTube links are embedded as a film plate inside the case study; other URLs stay a plain link.",
+          }),
+          videoTitle: fields.text({
+            label: "Video title",
+            description: "Caption under the embedded player, e.g. the film's title.",
+          }),
           paper: fields.url({ label: "Paper / write-up URL" }),
         }),
 
         body: fields.markdoc({
           label: "Case study",
+          components: { researchVisual },
           description:
             "The narrative: problem, approach, what you built, results. Headings become section breaks.",
           options: {
@@ -212,6 +234,7 @@ export default config({
         }),
         body: fields.markdoc({
           label: "Body",
+          components: { researchVisual },
           options: {
             image: {
               directory: "public/images/blog/body",

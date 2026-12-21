@@ -237,7 +237,7 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
       <motion.button
         onClick={() => setIsOpen(true)}
         aria-label="Ask my agent"
-        className={`fixed bottom-6 right-6 z-40 inline-flex items-center gap-[var(--space-2xs)] border border-[var(--color-ink)] bg-[var(--color-paper)] px-4 py-2 text-sm transition-colors hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] ${isOpen ? "hidden" : ""}`}
+        className={`fixed bottom-6 right-6 z-40 inline-flex min-h-[var(--control-secondary-height)] items-center gap-[var(--space-2xs)] rounded-full border border-[var(--color-ink)] bg-[var(--color-paper)] px-4 py-2 text-xs font-semibold transition-colors hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] ${isOpen ? "hidden" : ""}`}
         style={{ fontFamily: "var(--font-body)" }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -255,7 +255,7 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
-            className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden border-[var(--color-ink)] bg-[var(--color-paper)] sm:bottom-6 sm:right-6 sm:h-[480px] sm:w-[360px] sm:border"
+            className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden border-[var(--color-ink)] bg-[var(--color-paper)] sm:bottom-6 sm:right-6 sm:h-[480px] sm:w-[360px] sm:rounded-[18px] sm:border"
             data-lenis-prevent
           >
             <div className="flex items-center justify-between border-b border-[var(--color-rule)] px-[var(--space-md)] py-[var(--space-sm)]">

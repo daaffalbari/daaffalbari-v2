@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community network explorer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    font: 16px/1.4 system-ui, sans-serif;
+    --ink: var(--foreground, light-dark(#182232, #eef3fb));
+    --line: var(--border, light-dark(#d5dce5, #3c4658));
+    --blue: var(--chart-1, light-dark(#245dba, #81acfc));
+    --green: var(--chart-2, light-dark(#13765e, #7ed8b6));
+    --orange: var(--chart-3, light-dark(#a14b00, #fbb36a));
+  }
+  body { margin: 0; color: var(--ink); }
+  section { padding: 15px; border: 1px solid var(--line); border-radius: 14px; }
+  h1 { font-size: 1.15rem; margin: 0 0 .25rem; }
+  p { margin: .5rem 0; font-size: .875rem; }
+  fieldset { min-width: 0; margin: .65rem 0 0; border: 0; padding: 0; }
+  legend { font-size: .82rem; margin-bottom: .25rem; }
+  label { display: inline-flex; align-items: center; margin: 0 .75rem .25rem 0; font-size: .85rem; cursor: pointer; }
+  input { accent-color: var(--blue); margin: 0 .3rem 0 0; }
+  svg { display: block; width: 100%; height: 164px; }
+  .edges { fill: none; stroke: currentColor; stroke-width: 2; }
+  .news { color: var(--blue); }
+  .shoppers { color: var(--green); }
+  .bridges { color: var(--orange); }
+  circle, text { fill: currentColor; }
+  text { font-weight: 650; font-size: 17px; }
+  .halo { fill: none; stroke: currentColor; stroke-width: 3; visibility: hidden; }
+  .description { display: none; margin-bottom: 0; border-top: 1px solid var(--line); padding-top: .6rem; }
+  fieldset:has(#all:checked) .all,
+  fieldset:has(#bridge:checked) .bridge,
+  fieldset:has(#hub:checked) .hub { display: block; }
+  fieldset:has(#bridge:checked) .bridges .halo,
+  fieldset:has(#hub:checked) .news .halo { visibility: visible; }
+  fieldset:has(#bridge:checked) :is(.news, .shoppers) .edges,
+  fieldset:has(#hub:checked) :is(.shoppers, .bridges) .edges { opacity: .2; }
+  @media (max-width: 400px) {
+    section { padding: 12px; }
+    svg { height: 120px; }
+  }
+</style>
+<section>
+  <h1>Who connects the conversation?</h1>
+  <p>Illustrative network. Each dot represents an account and each line represents an interaction.</p>
+  <fieldset>
+    <legend>Highlight</legend>
+    <label><input type="radio" name="focus" id="all" checked> All links</label>
+    <label><input type="radio" name="focus" id="bridge"> Bridge account</label>
+    <label><input type="radio" name="focus" id="hub"> Connected hub</label>
+    <svg viewBox="0 0 440 170" role="img" aria-labelledby="network-label network-description">
+      <title id="network-label">Two groups joined by one bridge account</title>
+      <desc id="network-description">Five news accounts are on the left. Six shopper accounts are on the right. An orange account in the middle connects the two groups.</desc>
+      <g class="news">
+        <path class="edges" d="M58 48L112 83 58 118 145 121 112 83 145 45 58 48M145 45V121"/>
+        <circle cx="58" cy="48" r="7"/><circle cx="58" cy="118" r="7"/>
+        <circle cx="145" cy="45" r="7"/><circle cx="145" cy="121" r="7"/>
+        <circle cx="112" cy="83" r="10"/><circle class="halo" cx="112" cy="83" r="17"/>
+        <text x="108" y="159" text-anchor="middle">Business news</text>
+      </g>
+      <g class="shoppers">
+        <path class="edges" d="M290 83L325 45 384 48 347 83 384 118 325 121 290 83 347 83 325 45M325 121L347 83"/>
+        <circle cx="290" cy="83" r="7"/><circle cx="325" cy="45" r="7"/>
+        <circle cx="384" cy="48" r="7"/><circle cx="347" cy="83" r="9"/>
+        <circle cx="384" cy="118" r="7"/><circle cx="325" cy="121" r="7"/>
+        <text x="345" y="159" text-anchor="middle">Shoppers</text>
+      </g>
+      <g class="bridges">
+        <path class="edges" d="M145 121L220 83 290 83"/>
+        <circle cx="220" cy="83" r="9"/><circle class="halo" cx="220" cy="83" r="16"/>
+      </g>
+    </svg>
+    <p class="description all">Most links stay inside each group. The orange account connects the two conversations.</p>
+    <p class="description bridge">The orange account sits on paths between groups. Betweenness centrality can surface accounts with this role.</p>
+    <p class="description hub">The highlighted news account links to well-connected neighbors. Eigenvector centrality gives those neighbors more weight.</p>
+  </fieldset>
+</section>
+</html>

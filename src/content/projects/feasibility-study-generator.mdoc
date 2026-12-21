@@ -1,0 +1,161 @@
+---
+title: Feasibility Study Generator
+kind: product
+year: "2025 — 2026"
+company: PT. Indonesia Indicator
+category: Feasibility Analysis
+featured: true
+order: 4
+description: >-
+  A multi-agent production system that turns a region and project brief into a
+  complete feasibility study — eight researched chapters, a ten-sheet financial
+  model, infographics, a visual dashboard, and an investor brief, exported as
+  PDF, DOCX, and EPUB.
+lede: >-
+  A feasibility study is a decision document, not an essay. It has to connect
+  market assumptions to a financial model, defend the numbers, survive edits,
+  and arrive in a format a board can read. I built the pipeline that carries a
+  project brief through all of that — with background jobs, grounded finance,
+  and resumable state around every model call.
+role: AI Engineer · Primary Builder
+timeline: Nov 2025 — Apr 2026
+team: Primary engineer · cross-functional product team
+stack:
+  - Python 3.12
+  - FastAPI
+  - Pydantic
+  - Celery
+  - Redis
+  - PostgreSQL
+  - SQLAlchemy 2.0 / asyncpg
+  - Alembic
+  - OpenRouter
+  - Agent SDK (eb_labs)
+  - WeasyPrint
+  - Node.js docx
+  - EbookLib
+  - Plotly / Kaleido
+  - S3
+  - Docker
+metrics:
+  - figure: "8"
+    label: Chapters orchestrated from one outline — ending with an executive summary generated only after chapters 1–7 are complete
+    accent: true
+  - figure: "10"
+    label: Linked financial sheets feeding the business-feasibility chapter — assumptions, capex, revenue, opex, debt, statements, feasibility, and sensitivity
+    accent: false
+  - figure: "5"
+    label: Deliverables from one project workspace — print-ready PDF, DOCX, EPUB, infographic dashboard, and investor brief
+    accent: false
+  - figure: "3"
+    label: Isolated worker lanes for generation, export, and maintenance so long AI writes never block document rendering
+    accent: false
+achievements: []
+links: {}
+---
+A feasibility study is where research, finance, regulation, operations, and strategy have to agree in one document. It is also where most AI writing tools stop being useful: they can draft a section, but they cannot keep eight chapters consistent, run a financial model alongside the prose, or turn the result into a board-ready file.
+
+I built the platform that owns that entire path — from a region and project brief to a structured outline, eight researched chapters, a ten-sheet financial model, per-chapter infographics, a combined visual dashboard, an investor brief, and print-ready PDF, DOCX, and EPUB exports.
+
+## The problem
+
+A real feasibility study is not one long generation. It has dependencies:
+
+- The **financial model** has to exist before the business-feasibility chapter can be written honestly. The narrative must quote the model's actual assumptions, projections, and sensitivity results, not invent plausible numbers.
+- **Chapter 8** is an executive summary of the whole study, so it can only be written after chapters 1–7 are complete.
+- Every chapter adds **charts, tables, and figures** that later chapters and the final summary need to stay consistent with.
+- Each chapter also needs its own **infographic**, composed in one project-wide visual style, plus a dashboard that collects them.
+- The output has to be **a real document**: numbered table of contents, page headers, proper page breaks, editable DOCX, and an EPUB that embeds its images.
+
+Long generation makes all of that an operations problem too. A full study can run for many minutes, a model call can fail, a worker can die, and a user can request the same infographic twice. A single HTTP request and an in-memory dictionary are not enough.
+
+## What I built
+
+The platform is a FastAPI service backed by PostgreSQL, Redis, and Celery workers. A project stores its name, region, description, and regional context (province, city, district, subdistrict, source notes). From there, the system runs four kinds of work through one job layer:
+
+1. **Structured outline** — an outline agent produces a typed `OutlineBook` schema: chapters, sub-sections, required data, learning objectives, table suggestions, and chart suggestions. That schema becomes the contract for every downstream chapter.
+2. **Sequential chapter writing** — chapters 1–8 are written in order. The writer agent researches with web search, summarises sources with citations, reads internal regional context, manages workspace files, and uses Plotly/Kaleido tools to generate charts. It maintains `data/memory.json` for figures and terms, writes each chapter to `book/chapter_n.md`, and is prompted for a 2,000+ word chapter. The worker reads the actual saved file rather than the agent's chat reply, strips any reasoning preamble, and stores word count and generation duration.
+3. **Financial-grounded feasibility** — the financial model service generates the ten-sheet model and exports CSV files into the project workspace. Chapter 4 is gated on that model: the writer is explicitly told to read every CSV in `sheet/` and not to use web search. Its job is to turn assumptions, capex, revenue, opex, debt, income statement, cash flow, balance sheet, feasibility metrics, and sensitivity analysis into prose and tables that match the workbook.
+4. **Visual and investor outputs** — after each chapter is saved, a separate infographic job runs asynchronously using the project's generated colour scheme. A dashboard agent later composes all chapter infographics into one HTML dashboard. Once the full study exists, an investment-brief agent reads the exported PDF through a document-intelligence tool and writes an investor-facing brief with its own infographic and PDF export.
+
+The platform exposes 53 REST operations across 11 routers: projects, outlines, regional data, chapters, calculations, infographics, dashboards, exports, investment briefs, jobs, and health. A single status endpoint reports outline state, chapter-by-chapter progress, infographic job status, and financial-model readiness for the frontend to poll.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| API | Python 3.12, FastAPI, Pydantic | Typed REST endpoints, request validation, OpenAPI docs |
+| Orchestration | Celery, Redis, dedicated queues | Long-running tasks, retries, scheduling, bounded concurrency |
+| Persistence | PostgreSQL 16, SQLAlchemy 2.0 async, asyncpg, Alembic | Projects, outlines, chapters, jobs, exports, briefs, calculations |
+| Agent runtime | `eb_labs` agent SDK, OpenRouter | Role-specific agents with structured output and tool access across Gemini, Claude, and GLM models |
+| Research and files | Web search, URL fetch, summarising agent, workspace tools, Plotly/Kaleido charts | Grounded research, citations, chart generation, file-backed chapter output |
+| Financial modelling | External ten-sheet model service | Generates the financial workbook and CSV outputs consumed by Chapter 4 |
+| Document export | WeasyPrint, Node.js `docx`, EbookLib | Print-ready PDF, natively editable DOCX, image-embedding EPUB |
+| Storage and deployment | S3-compatible storage, Docker Compose, Redis 7, PostgreSQL 16 | Durable downloads, isolated project workspaces, API/worker/DB/Redis services |
+
+## Architecture
+
+```text
+POST /api/v1/projects
+   │  project brief + regional context
+   ▼
+OutlineAgent -> typed 8-chapter outline (sub-sections, data, tables, charts)
+   │
+POST /chapters/generate or /generate-full-book
+   │
+   ├── JobManager: dedupe -> reserve concurrency slot -> create job -> queue
+   │
+   └── Celery workers on Redis (default / generation / export queues)
+          │
+          ├── financial model client starts in parallel with chapter 1
+          │      external 10-sheet model -> poll every 30s (15m cap)
+          │      -> CSV files downloaded to workspace/sheet/
+          │
+          ├── chapter loop 1 → 8
+          │      WriterAgent: search -> summarise -> write Markdown + charts
+          │      memory.json keeps figures and terms consistent across chapters
+          │      Chapter 4 waits for the model and reads all 10 CSV sheets
+          │      Chapter 8 runs last, summarising chapters 1–7
+          │      save book/chapter_n.md -> clean -> persist status, words, time
+          │      queue infographic job (deduped, rate-limited, max 2/project)
+          │
+          ├── DashboardAgent -> one HTML dashboard from all infographics
+          ├── EditorAgent -> focused str_replace edits on chapter or infographic
+          └── export workers -> PDF (WeasyPrint) / DOCX (docx) / EPUB (EbookLib)
+                 -> upload to S3 -> download URLs on the project
+   │
+   └── Celery Beat maintenance
+          stale expiry every 15m · retry queue every 5m · metrics every 10m
+```
+
+Each project owns an isolated workspace (`book/`, `charts/`, `infographics/`, `sheet/`). PostgreSQL is the system of record for state and status; the workspace is the durable artifact store. That separation is what makes resume possible: a retried worker can read the chapter Markdown, charts, CSV sheets, and infographics that already succeeded instead of starting from zero.
+
+The editing path uses the same workspace. An editor agent receives a specific instruction and uses `str_replace` / `multi_str_replace` tools to patch the existing chapter or infographic instead of rewriting it. Regenerating a chapter cancels pending infographic jobs for that chapter first, then queues fresh work.
+
+## Performance and reliability
+
+- **The slow financial model is overlapped with writing.** The financial model can take several minutes to generate. The worker starts it alongside chapter 1, so chapters 1–3 are written while the model runs. Before chapter 4 it polls every 30 seconds with a 15-minute cap, then downloads the CSV sheets. Most of the model's wall-clock time is hidden behind earlier chapters instead of being added to the front of the job.
+- **A missing model does not kill the whole study.** In the batch chapter flow, if the financial model is still not ready, chapter 4 is marked failed and the run continues with chapters 5–8. The full-book flow records chapter 4 for a retry after the main pass. The rest of the document is never thrown away because one dependency was late.
+- **Infographics are asynchronous and bounded.** Each chapter queues its infographic after the Markdown is saved, so a chapter does not wait for visual rendering. Jobs are deduplicated by chapter, capped at two concurrent infographic jobs per project, rate-limited to four per minute per worker, and timed out after five minutes. If a concurrency slot does not open within two minutes, the job fails cleanly instead of waiting forever.
+- **Resume works at chapter and job level.** Already-generated chapters with content are skipped on rerun, while missing infographics are queued. Duplicate active jobs for the same type and parameters return the existing job instead of launching a second one. Cancellation is checked between chapters and inside infographic work at several stages, so a stopped run does not keep spending tokens.
+- **Stale work is cleaned up automatically.** Pending jobs older than two hours expire; running jobs with no progress for 30 minutes are failed. Celery Beat expires stale jobs every 15 minutes, processes a retry queue every 5 minutes (up to three attempts with a five-minute delay), and collects success-rate, duration, queue-depth, and per-type metrics every 10 minutes. Exhausted failures land in a dead-letter view for inspection.
+- **Workers are configured for failure, not just throughput.** Celery runs with late acknowledgements, rejection on worker loss, prefetch multiplier 1, a 100-task child recycle limit, and a one-hour visibility timeout. Separate queues isolate generation from export; task limits bound the longest path (15 minutes for one chapter, 90 minutes for all chapters, 2 hours for a full book, 5 minutes for PDF, 3 minutes for DOCX/EPUB, 10 minutes for an investor brief).
+- **Long-form consistency is designed into the loop.** Regional data is stored once and injected into each chapter prompt. `data/memory.json` carries figures and terminology forward. Chapter 8 is only generated after chapters 1–7 pass prerequisite checks. The writer runs at temperature 0 with prompt caching and exponential-backoff retries, and web results are summarised into a cited source block before they reach the chapter prompt.
+- **The polling endpoint heals what it can.** Project status combines outline, chapters, infographic jobs, and financial-model readiness in one response. It marks a no-progress generation job failed after 30 minutes and repairs a chapter stuck in `generating` when it already has saved content, so the UI does not stay wrong after a worker restart.
+- **Document output is treated as a first-class deliverable.** PDF export uses WeasyPrint with a title page, an automatically numbered table of contents, headers/footers, page-break rules, and landscape pages for wide tables. DOCX is built natively with the `docx` library rather than renamed HTML. EPUB splits on chapter headings and embeds images. All three upload to S3 with durable download links.
+
+## The hard parts
+
+The first hard part was **keeping prose tied to numbers**. It is easy to let a writer hallucinate a financial narrative. The fix was structural: generate the workbook early, make chapter 4 wait for the actual CSV exports, forbid web search for that chapter, and let the rest of the book keep moving if the model is late.
+
+The second was **consistency across a long document without one giant context window**. Each chapter gets the outline, the project's regional context, and shared workspace memory rather than a transcript of every previous prompt. The sequential order, file-backed chapters, and final executive summary keep the study coherent while keeping each agent call bounded.
+
+The third was **operating agents that take minutes and fail in ordinary ways**. The system needed deduplicated jobs, per-project concurrency limits, cancellation checks, stale-job expiry, a retry queue, dead-letter visibility, and queue isolation before it could be trusted with real work. Those pieces are less visible than the writing prompt, but they are what let a user start an eight-chapter study and walk away.
+
+The fourth was **the gap between generated Markdown and a usable document**. A wall of Markdown is not a feasibility study a team can submit. Automatic TOC page numbers, landscape handling for wide financial tables, native DOCX generation, image-embedding EPUB export, consistent infographic colours, and an investor brief derived from the final PDF are what make the output something a person can actually use.
+
+## What I took away
+
+Reliable document generation is an operations problem as much as a writing problem. A good prompt can produce one useful chapter; a good job system, a durable workspace, explicit dependencies, and a real export pipeline produce a finished study.
+
+The pattern I keep coming back to is simple: let agents do the creative work, but wrap every nondeterministic step in deterministic contracts — structured outlines, gated financial inputs, file-backed outputs, bounded queues, resumable state, and deliverables that open properly in the tools teams already use.

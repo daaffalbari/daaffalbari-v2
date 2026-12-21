@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAllProjects, getProject } from "@/lib/projects";
-import { renderMarkdoc } from "@/lib/markdoc";
+import { renderMarkdocStory } from "@/lib/markdoc";
 import { CaseStudy } from "@/components/CaseStudy";
 
 interface WorkPageProps {
@@ -46,7 +46,8 @@ export default async function WorkPage({ params }: WorkPageProps) {
   if (!data) notFound();
 
   const { meta, node } = data;
-  const body = renderMarkdoc(node);
+  // The film plate slots in before the "Impact" chapter when the study has one.
+  const story = renderMarkdocStory(node, "Impact");
 
   // Next case = the following project in the ordered index (wraps around).
   const all = await getAllProjects();
@@ -58,8 +59,6 @@ export default async function WorkPage({ params }: WorkPageProps) {
     : null;
 
   return (
-    <CaseStudy meta={meta} next={next}>
-      {body}
-    </CaseStudy>
+    <CaseStudy meta={meta} next={next} story={story} />
   );
 }

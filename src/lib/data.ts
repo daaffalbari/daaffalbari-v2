@@ -4,7 +4,6 @@ export const personalInfo = {
   name: "Daffa Albari",
   title: "AI Engineer & LLM Specialist",
   email: "daffaa.albari@gmail.com",
-  phone: "+62 85295451122",
   linkedin: "https://www.linkedin.com/in/daaffalbari/",
   github: "https://github.com/daaffalbari",
   location: "Indonesia",

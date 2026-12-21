@@ -1,0 +1,137 @@
+---
+title: Collaborative AI Document Workspace
+kind: product
+year: "2026"
+company: PT. Indonesia Indicator
+category: Collaboration / AI Workspace
+featured: false
+order: 13
+description: >-
+  Shared AI-assisted project spaces for a legal-review workspace — members,
+  collective chat history, shared attachments, and a background sync that
+  preserves expiring assistant artifacts in durable project files.
+lede: >-
+  An AI assistant is usually personal: one user, one session, one temporary
+  output folder. Legal and policy teams work in groups. I built the project
+  collaboration layer that let several people share an assistant workspace,
+  pool conversations and files, and keep generated documents from expiring.
+role: Full-Stack Engineer · Contributor
+timeline: Nov 2026
+team: Product engineering team
+stack:
+  - FastAPI
+  - Python 3.12
+  - PostgreSQL
+  - SQLAlchemy async
+  - Vite + React
+  - TypeScript
+  - S3
+  - JWT / SSO
+  - Docker
+  - pytest
+metrics:
+  - figure: "1"
+    label: Shared project space combining members, conversations, attachments, and AI-generated files
+    accent: true
+  - figure: "24h"
+    label: Expiring assistant sandbox URLs preserved by a worker that copies outputs into durable project storage
+    accent: false
+  - figure: "2"
+    label: Sync paths — immediate browser-triggered sync and a periodic background worker
+    accent: false
+  - figure: "Multi-replica"
+    label: Claim-based run ledger so concurrent API replicas do not process the same assistant run twice
+    accent: false
+achievements: []
+links: {}
+---
+A personal AI assistant forgets your team. Sessions belong to one account, generated files live in a temporary sandbox, and sharing means downloading a file and sending it around. For a team drafting legal documents, that breaks the workflow precisely where collaboration matters.
+
+I built the project collaboration layer that bridges the assistant service and the team workspace.
+
+## The problem
+
+The wider product is a legal-review and document workspace for public-sector users. The AI assistant was integrated as an external service with its own identity model, one session per user, and sandbox artifacts addressed by temporary URLs. Teams needed more:
+
+- **Shared projects.** Several members should work around the same matter, invite or remove colleagues, and see the project's work together.
+- **Combined conversation history.** Each member talks to the assistant under their own account, so the project's conversation list has to merge sessions across members without transferring credentials.
+- **Shared files and attachments.** Project members should see and download files uploaded by one another, plus outputs produced by the assistant.
+- **Durable outputs.** The external service keeps generated files in a sandbox behind URLs that expire after 24 hours. Anything the team wants to keep must be copied into the app's own storage quickly.
+- **Safe background processing.** Outputs arrive when a run finishes — sometimes while nobody is watching the browser. The sync has to run server-side, survive restarts, handle multiple API replicas, and respect each member's access.
+
+The external assistant service has no concept of project ownership or roles. All membership and access rules therefore had to live in the application.
+
+## What I built
+
+I built the collaboration feature end to end across the FastAPI backend, the React web app, database migrations, and tests.
+
+1. **Project data model.** New tables record assistant projects and project membership, plus a project-run ledger and a project link on attachments. Ownership and membership are authoritative in the application database. Migrations added the schema without disturbing existing assistant sessions.
+2. **Project APIs and access rules.** Backend routes let members create projects, list and view projects they belong to, invite members, remove members, and inspect the project workspace. Every action is guarded by the existing role checks and project membership checks.
+3. **Member-scoped assistant identity.** The application exchanges a member's authenticated session for an assistant token using each user's own identity. Inviting a member records membership and lets the backend act with that member's token where needed, rather than sharing one owner credential across the project.
+4. **Aggregated conversations.** The project room gathers conversations from every member's assistant sessions and presents them as the project's shared history. The UI distinguishes project context while preserving each session's link back to its owner.
+5. **Project UI.** I built the project dialog, project room, sidebar, invite dialog, and the Files tab in the React app, and connected them into the existing assistant page and mobile PWA. The Files tab shows member attachments and assistant artifacts with preview and download actions.
+6. **Immediate and background artifact sync.** When the browser is present, a `/hasil/sinkron` action copies finished-run outputs into the project's `hasil-asisten` folder. A background worker started with the API lifespan scans active projects' sessions periodically (configurable interval) for completed runs whose files are still within the 24-hour window, and copies them into durable storage using the assistant tokens of the relevant members.
+7. **Claimed run ledger.** Before downloading an artifact, the worker claims the run in a database table. Claiming is safe across concurrent replicas, records runs even when the assistant produced no files, and allows retries until the 24-hour expiry. Expired runs are marked as expired instead of retried forever.
+8. **Attachments and permissions.** `assistant_attachments.project_id` links uploaded files to projects; project members can list and download visible attachments. Assistant artifacts are fetched per session using its owner's or a valid member's token, with a documented fallback order when the original sender's token cannot access a run.
+9. **Tests.** Backend tests cover project creation, membership, permissions, attachment visibility, run claiming, sync behaviour, and auth edge cases; frontend utilities for project files, preview, and changes have unit tests.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Backend | FastAPI, Python 3.12, SQLAlchemy async | Project routes, membership, sync worker, attachment rules |
+| Database | PostgreSQL, SQL migrations | Projects, members, run ledger, attachments |
+| Frontend | Vite, React, TypeScript | Project room, sidebar, invite flow, Files tab, PWA integration |
+| Storage | S3-compatible storage | Durable copies of assistant artifacts and attachments |
+| Identity | JWT session, HMAC-derived assistant payload | Member-scoped assistant access without sharing credentials |
+| Assistant integration | External assistant REST API | Sessions, messages, runs, sandbox files |
+| Quality | pytest, frontend unit tests | Backend workflow and UI utility verification |
+
+## Architecture
+
+```text
+Member browser
+     │
+     ▼
+React project room ──► FastAPI project routes
+     │                       │
+     │                       ├── projects + members (PostgreSQL)
+     │                       ├── attachments + visibility rules
+     │                       ├── aggregated conversations
+     │                       └── member-scoped assistant tokens
+     │
+     ├── uploads ──► S3 / attachment storage
+     │
+     └── finished run? ──► /hasil/sinkron ──┐
+                                            ▼
+                         background sync worker (lifespan)
+                         scans active project sessions
+                         claims run in ledger (multi-replica safe)
+                         fetches artifacts with member token
+                         copies into durable project storage
+```
+
+The worker is the safety net: the browser path gives instant feedback, while the periodic worker catches runs completed after a user closed the tab or lost connection.
+
+## Performance and reliability
+
+- **Expiry-aware design.** The 24-hour sandbox URL lifetime is treated as a first-class constraint: the worker only scans recent runs, copies promptly, retries with backoff until expiry, and records terminal failure as expired.
+- **Replica-safe claims.** A claim table prevents two API instances from copying the same run, so horizontal scaling does not duplicate files or race on ledger updates.
+- **Sender-aware fallback.** Runs are discovered from session messages rather than a listing endpoint that only returns the owner's runs. The worker tries the recorded sender's token first, then the session owner, then another member, and treats 404 as "not the sender" rather than a hard failure.
+- **No shared credentials.** Every assistant call uses an identity derived for the relevant member, so removing a member or narrowing their access is reflected in what the project can fetch.
+- **Consistent with existing auth.** Routes sit behind the app's existing role and session guards; token handoff and public-path rules follow the established security conventions.
+- **Observable behaviour.** Sync claims, statuses, and expiry are stored in the database, making it possible to audit why a file was or was not copied.
+
+## The hard parts
+
+**Owning collaboration outside the assistant.** The assistant service was not built for shared projects. Rather than forcing project membership into that service, I kept projects, members, and permission decisions in the application database and used per-member tokens at the boundary. That kept the assistant API simple and made access rules auditable in one place.
+
+**Racing an expiring URL.** Generated files live at a temporary address. If nobody is in the browser when the run completes, the artifact is gone the next day. Scanning active project sessions periodically, claiming runs before download, and retrying within the valid window closed that gap. Copying files into app-owned storage also decouples the project from the assistant's retention policy.
+
+**Reconstructing conversation history across accounts.** There is no single project session in the assistant. The project room merges sessions owned by different members. Doing that cleanly required explicit member-to-session mapping and careful handling of sessions whose owner was removed or whose token could no longer access the run.
+
+**Multi-replica correctness.** Background jobs inside a web process are easy to double-run when several replicas start the same lifespan worker. An atomic claim row, unique on project and run, makes the worker idempotent and safe to replicate.
+
+## What I took away
+
+Multi-user AI features fail on the unglamorous edges: identity, expiry, ownership, and cleanup. The visible UI — a project room with a Files tab — is the easy part. What made the feature dependable was deciding where membership lives, keeping tokens member-scoped, and treating temporary assistant outputs as something to rescue rather than something to trust. That pattern applies to any product wiring an external agent service into team collaboration.

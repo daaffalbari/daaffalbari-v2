@@ -1,194 +1,174 @@
 # Design — Daffa Albari
 
-A locked design system for this portfolio. Every page redesign reads this file
-before emitting code. Do not regenerate per page — extend or amend this file
-when the system needs to grow.
+A locked design system for this portfolio. Every page reads this file before
+emitting code. Do not regenerate per page — extend or amend this file when the
+system needs to grow.
 
-Established by Hallmark on 2026-05-20. Editorial genre, hiring-led portfolio.
+Re-established by Hallmark on 2026-12-17. Journal genre, hiring-led portfolio.
+The original journal system (Kalam + Work Sans, warm cream paper) has been
+adapted to the **Milar design system** — electric blue, paper/ink, heavy
+grotesk display, italic editorial accents, pill controls and tilted tags —
+while keeping the notebook storytelling, timeline, modes and static GitHub
+Pages output.
 
 ## Genre
 
-Editorial. Magazine-quiet, type-led. The page is *literature about the work*,
-not a SaaS marketing funnel.
+Hand-drawn journal / paper notebook meets Swiss-editorial Milar. Editorial
+bones, playful surface, professional restraint. The page should feel like a
+working notebook that happens to tell a clear career story — not a résumé and
+not a landing page.
 
 ## Macrostructure family
 
-Two families, both rooted in **Long Document**:
+- **Home page** — Vertical Timeline. A single hand-drawn spine down the left
+  with a coloured dot per milestone, a dated rail (year, period, tag), an
+  open notebook entry (kicker, highlighted headline, story, links/stats) and a
+  hand-drawn doodle on the right. Opening cover page, then the story, then
+  notes + contact.
+- **Case study pages** — Field-note story. Full-width masthead, then a sticky
+  left rail (meta note-card + links) beside a narrative column: hero plate,
+  chapter-numbered prose (01 / Background, 02 / Description, 03 / Process,
+  04 / Impact), film plate (YouTube embed, slotted before the Impact chapter
+  when present), metric band, recognition, next case.
+- **Blog detail** — Field-note prose. Drop-cap lede, editorial italic
+  blockquotes.
+- **404** — A lost page in the notebook, signed.
 
-- **Home page** — Long Document with numbered chapter heads. Each chapter
-  (01 · Work, 02 · Notes, 03 · Experience, 04 · Awards, 05 · Writing,
-  06 · Get in touch) is a section break inside one continuous editorial flow.
-- **Blog detail** — Long Document refined for prose reading. Drop-cap lede,
-  italic blockquotes, inline section heads emerging from paragraph flow.
-- **404** — Letter shape. Short note, signed.
+## Theme — Milar palette, journal adaptations
 
-## Theme
-
-Custom OKLCH palette. Single warm terracotta accent, used at ≤ 5 % per
-viewport. No cyan, no rainbow, no gradient text.
+Core Milar palette (locked). Do not substitute a second accent hue.
 
 ```
-/* light paper */
---color-paper       oklch(98.0% 0.005 80)   /* warm off-white */
---color-paper-2     oklch(95.5% 0.008 80)   /* subtler tint */
---color-paper-3     oklch(92.0% 0.010 80)   /* deepest paper */
---color-ink         oklch(20.0% 0.010 50)   /* warm near-black */
---color-ink-2       oklch(40.0% 0.010 50)   /* body subtleties */
---color-ink-3       oklch(58.0% 0.010 50)   /* muted metadata */
---color-rule        oklch(85.0% 0.008 80)   /* hairline */
---color-rule-strong oklch(70.0% 0.010 50)   /* hairline emphasis */
---color-accent      oklch(48.0% 0.150 25)   /* warm terracotta */
---color-accent-ink  oklch(98.0% 0.005 80)   /* paper on accent */
---color-focus       oklch(48.0% 0.150 25)   /* matches accent */
-
-/* dark paper (warm coffee-black, not blue-black) */
---color-paper       oklch(15.0% 0.005 50)
---color-paper-2     oklch(19.0% 0.005 50)
---color-paper-3     oklch(24.0% 0.005 50)
---color-ink         oklch(92.0% 0.005 80)
---color-ink-2       oklch(75.0% 0.008 60)
---color-ink-3       oklch(58.0% 0.010 50)
---color-rule        oklch(28.0% 0.008 50)
---color-rule-strong oklch(40.0% 0.010 50)
---color-accent      oklch(72.0% 0.180 25)
---color-accent-ink  oklch(15.0% 0.005 50)
---color-focus       oklch(72.0% 0.180 25)
+--palette-blue   #2035FF   /* primary blue · feature panels · links */
+--palette-paper  #FFFFFF   /* page canvas in light mode */
+--palette-ink    #000000   /* primary text and 1px rules */
+--palette-muted  #68686A   /* secondary text, metadata */
+--palette-frame  #7E7B8C   /* strong rules, frame strokes, focus support */
 ```
 
-Diversification axes — paper-band: light/dark dual · display-style: serif ·
-accent-hue: warm.
+Derived portfolio surfaces and aliases (all built from the palette above):
+paper-2 `#F5F5F8`, paper-3 `#EAE9F0`, ink-2 `#2B2B32`, rule `#D9D8E2`,
+rule-soft `#ECEBF2`, accent-soft `#E4E7FF`, tape `#D9DDFF`.
+
+Night mode (`[data-theme="dark"]` or system preference before the toggle is
+used): canvas `#0B0E1A`, raised surfaces `#121628` / `#1B2038`, ink `#F7F7FA`,
+secondary `#A0A0B5`, rule `#2A2F4A`, accent `#8E9BFF` with dark ink text.
+Blue remains the only accent in both modes.
+
+Background: paper surface with a quiet 22px dot grid in rule-strong at low
+opacity. No gradient fills on cards or type, no second accent, no glow.
 
 ## Typography
 
-Locally hosted, no Google CDN — no runtime requests leave the origin.
+Loaded via `next/font/google` in `layout.tsx` (self-hosted at build time — no
+runtime Google CDN requests) and copied into `docs/` by the static generator.
 
-> **Substitution note (2026-07):** `Caraque` and `GT America Mono` were
-> specified in the original brief but their font files were never present
-> in the repo. Substituted with **Fraunces** (display + body) and
-> **IBM Plex Mono**, loaded via `next/font/google` in `layout.tsx` and
-> self-hosted at build time — same "no CDN at runtime" guarantee, same
-> warm-editorial-serif + neutral-mono pairing. If the licensed Caraque /
-> GT America Mono files become available, drop them into `public/fonts/`
-> and restore the `@font-face` blocks in `globals.css` in place of the
-> `next/font` imports.
+- **Display / headings:** `Inter` (variable), weight **900**, tight tracking
+  (−0.045em to −0.052em), line-height 0.92–0.96. Uppercase reserved for the
+  wordmark and small labels.
+- **Editorial accent / italic serif:** `Bodoni Moda` italic — intro line,
+  drop caps, emphasized words inside section titles, sign-offs, pull quotes.
+- **Tags:** narrow editorial serif (`Bodoni Moda`, Times fallback) inside a
+  1px outlined pill (`-4deg`/`2deg` tilt).
+- **Body:** `Inter` 400/500, 1.62–1.72 line-height, max measure ~40rem.
+- **Mono / outlier:** `IBM Plex Mono` — metadata, technical labels, code.
+- **Milar reference scale adapted fluidly:** hero display `clamp(3rem, 7.2vw,
+  6rem)`, section title `clamp(2.4rem, 5.4vw, 4rem)`, labels 10–11px/700
+  uppercase tracked, action 14px/700.
 
-- **Display:** `Fraunces` — weights 400/500/700. Italic permitted at hero scale.
-- **Body:** `Fraunces` Regular. Line-height 1.65. Measure 60–65ch.
-- **Mono / outlier:** `IBM Plex Mono` Regular. Used for section numerals
-  (`01 ·`), eyebrows, year columns in lists, metadata.
-- **Display tracking:** −0.02em on display; 0 on body.
-- **Type scale anchor:** `--text-display` = `clamp(3.25rem, 8vw, 6.5rem)`.
+## Layout
 
-## Spacing
+Milar reference proportions live in `tokens.css`:
 
-4-point named scale. The values are in `tokens.css`. Pages must use named
-tokens (`var(--space-md)`), never raw values.
+- page max-width `987px`, gutter `60px` (fluid down to `1.15rem` on mobile)
+- header height `80px` (70px tablet, 62px phone)
+- section reference `589px`, portrait reference `510px` (rendered up to
+  `19.5rem` in the two-column cover)
+- spacing on the 4-point Milar scale (`4/8/12/16/24/32/40/52/60/72px`)
+- pill radius `9999px`, 1px strokes, primary blue pill height `52px`
+
+Use named tokens (`var(--space-md)`) or the semantic journal classes — never
+raw pixel values in new components.
 
 ## Motion
 
-- **Easings:**
-  - `--ease-out`: `cubic-bezier(0.16, 1, 0.3, 1)`
-  - `--ease-in-out`: `cubic-bezier(0.65, 0, 0.35, 1)`
-- **Durations:** `--dur-short` 180ms, `--dur-base` 280ms, `--dur-long` 480ms.
-- **Reveal pattern:** opacity-only fade. No spring, no scale, no parallax,
-  no typewriter, no marquee, no cursor trail.
-- **Reduced-motion fallback:** all reveals off; instant render.
+- **Easings:** `--ease-out` `cubic-bezier(0.16, 1, 0.3, 1)`, `--ease-in-out`
+  `cubic-bezier(0.65, 0, 0.35, 1)`.
+- **Durations:** `--dur-short` 200ms, `--dur-base` 320ms, `--dur-long` 640ms.
+- **Reveal pattern:** subtle fade + 14px slide per milestone, once, triggered by
+  IntersectionObserver. Hand-drawn underline strokes draw in on first reveal.
+- **Parallax:** small movements (≤ 14px) on decorative doodles and tape only, via
+  CSS custom property in a rAF loop. Never on text blocks.
+- **Hover easter eggs:** small hand-drawn doodles fade in on milestone / project
+  hover.
+- **Reduced-motion fallback:** reveals instant, parallax off, scribbles drawn,
+  transitions ≤ 150ms or none.
 
-## Microinteractions stance
+## Mode toggle
 
-- **Hover:** ink-to-accent colour shift on links, 180ms. Underline thickens
-  on hover from 1px to 2px.
-- **Focus-visible:** 2px solid `var(--color-focus)` outline, 3px offset.
-  Never animated.
-- **Buttons:** silent success. No celebratory toasts.
-- **Tooltips:** hover delay 800ms; focus delay 0ms.
-- **No magnetic buttons.** No gradient fills on hover.
+- **Night mode** — swaps paper/ink tokens via `[data-theme="dark"]`. Persisted in
+  `localStorage.theme`; respects `prefers-color-scheme` on first visit.
+- Rendered as a real `role="switch"` button with `aria-checked`, styled as a
+  Milar outlined 30px mode pill with an ink/blue track and thumb. Silent state
+  change, no toast.
+
+## Controls & microinteractions stance
+
+- **Primary CTA:** Milar blue pill (`#2035FF`, 52px tall, white 14px/700 text).
+  Hover flips to ink/paper. Used for the main contact action.
+- **Secondary CTA / tags / back links:** 1px outlined pill on paper, hover
+  fills ink with paper text. Tilted tags use `--tilt-left -15deg`,
+  `--tilt-slight -4deg`, `--tilt-right 18deg` sparingly.
+- **Hover:** ink-to-accent colour shift on links, 200ms; underline thickens.
+- **Focus-visible:** 2px solid `var(--color-focus)` outline, 3px offset. Never
+  animated.
+- **No stock icons** in the journal surface — doodles are original inline SVG,
+  strokes wobble slightly. No gradient fills, no glow, no magnetic buttons.
 
 ## CTA voice
 
-- **Primary CTA:** typographic — `→ Get in touch`. Underlined link with
-  arrow. No fill, no background, no animation on the arrow.
-- **One pill maximum per viewport.** When a pill IS used (only the hero
-  contact action), it is editorial: thin ink border, no fill, no gradient,
-  `padding: 0.625rem 1.25rem`, `border-radius: 999px`.
-- **Copy pattern:** verb-led. "Get in touch", "Read the case", "See the
-  awards". Never "Click here", never emoji suffixes.
+- Primary: blue pill with verb-led label and arrow — `say hi →`, `return home →`.
+- Secondary: outlined pill or underlined inline link — `read the field note →`.
+- Copy pattern: lowercase, human, verb-led. Never "Click here", never emoji.
 
 ## Per-page allowances
 
-- **Home page** MAY include the small portrait at the top of the standfirst
-  area. The portrait is a real photo, no decorative frames.
-- **Home page** MAY include the Chatbot dock and Command Palette overlay
-  (restyled to editorial chrome).
-- **Blog detail** MUST NOT add hero enrichment beyond the post's own
-  cover image. Drop-cap on the lede is permitted.
-- **404** is text-only.
+- **Home page** MAY use the taped portrait, original SVG doodles, tape strips,
+  dot-grid paper texture, the timeline spine, and the blue closing-note panel.
+- **Case study / blog** use the same paper, type, pills and sketchy notes; no
+  parallax or timeline spine.
+- **404** is text-only, signed.
 
 ## What pages MUST share
 
-- The wordmark (text-set "Daffa Albari" in Caraque 500).
-- The accent colour and its placement (≤ 5 % per viewport, no large fills).
-- The display + body + mono pairing (Caraque + Caraque + GT America Mono).
-- The CTA voice (typographic link with arrow; one optional editorial pill).
-- The chapter-heading rhythm: `02 ·` mono numeral · Caraque eyebrow label ·
-  display Caraque heading, all left-aligned, stacked vertically (NOT in a
-  two-column tag-left/heading-right layout).
+- The uppercase Inter-900 wordmark with blue period and blue-pen accent.
+- The Inter + Bodoni Moda + IBM Plex Mono pairing.
+- The Milar palette (blue `#2035FF`, paper, ink, muted, frame), paper surfaces,
+  1px strokes, pill controls, and the tilted tag treatment.
+- The CTA voice and focus-visible ring.
 
 ## What pages MAY differ on
 
-- The depth of metadata in chapter rules (home shows year column; blog
-  shows reading-time + date).
-- The presence of the standfirst (home only).
-- The footer composition (home: full Ft6 letter close; blog: short colophon).
+- Timeline milestones vary in paper note rotation and doodle placement.
+- Content pages omit the journal spine and hero portrait.
+- Footer composition (home: closing letter; blog: short colophon).
 
 ## Component archetypes
 
-- **Nav** — N9 Edge-aligned minimal. Wordmark left, three text links right.
-  Hairline rule appears below after first scroll. No backdrop-blur. No pill.
-- **Footer** — Ft6 Letter close. Sign-off paragraph anchors a single
-  horizontal band; wordmark, three socials inline, colophon line.
+- **Nav** — notebook masthead: uppercase wordmark left, lowercase text links
+  right, Night mode pill at the far right. Solid paper surface, 1px ink
+  bottom rule; no backdrop blur, no pill nav background.
+- **Footer** — letter close: italic serif sign-off, one blue pill email link,
+  one line of socials, mono colophon.
 
 ## Banned patterns
 
-Hard prohibitions inside this design system. Audit verb flags these as
-critical findings.
+Hard prohibitions inside this design system.
 
-- Animated rainbow-gradient text (`gradient-text-animated`).
-- Glassmorphism on any surface (`backdrop-filter: blur`, glass cards).
-- Pulsing green status dot ("always online" / "available" pattern).
-- Magnetic / gradient-fill-on-hover buttons.
-- Animated underline expanding from 0%.
-- Floating pixel pets / decorative animal GIFs in the hero.
-- Cursor trail / custom cursor decoration.
-- Typewriter effect cycling through roles.
-- Terminal mockup styling (fake traffic-light dots + monospace block) —
-  redrawn UI chrome violates Hallmark gate 57.
-- Card-in-card layouts; bento grids of equal feature tiles.
-- Pure black `#000` ink or pure white `#fff` paper. Tint toward warm.
-- Emoji suffixes on buttons (`👋`, `✨`, etc.).
-- Centred-everything heroes.
-
-## Exports
-
-Drop-in formats for re-using this design system in other projects.
-
-### tokens.css
-
-The canonical, complete token block lives at `./tokens.css` at the project
-root. Pages import via `@import "../../tokens.css"` from `globals.css`, or
-reference tokens by name in component CSS / inline styles.
-
-### Tailwind v4 `@theme inline`
-
-`src/app/globals.css` registers each token under `@theme inline` so they
-become available as Tailwind utilities (`bg-paper`, `text-ink`,
-`border-rule`, `font-display`, etc.). See `globals.css` for the mapping.
-
-## Provenance
-
-Designed by Hallmark on behalf of Daffa Albari. Editorial genre selected by
-the user. Hiring-led use case inferred from "Mixed — but lead with hiring"
-audience choice. Tone confirmed as Editorial via preview comparison.
-
-## Rules
-@rules/UX_RULES.md
+- Hero with three stat counters / skills bars / equal project card grids.
+- Gradient cards, gradient text, glassmorphism, neon glow.
+- Stock icon rows or stock illustration / emoji-suffixed buttons.
+- Long job descriptions pasted as résumé bullets; keep milestones story-first.
+- A second accent hue; heavy dark shadows; replacing Milar's core blue.
+- Redrawn browser / terminal chrome, floating pixel pets, cursor trails.
+- Typewriter effects, bounce/spring easing, parallax on body copy.

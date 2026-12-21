@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Sun, Moon } from "lucide-react";
 
 type Theme = "light" | "dark";
 
@@ -20,7 +19,9 @@ function subscribe(callback: () => void) {
 }
 
 function getSnapshot(): Theme {
-  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  return document.documentElement.getAttribute("data-theme") === "dark"
+    ? "dark"
+    : "light";
 }
 
 function getServerSnapshot(): Theme {
@@ -29,25 +30,34 @@ function getServerSnapshot(): Theme {
 
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const isDark = theme === "dark";
 
   const toggleTheme = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    localStorage.setItem("theme", next);
+    const next: Theme = isDark ? "light" : "dark";
+    try {
+      localStorage.setItem("theme", next);
+    } catch {
+      /* private mode / storage blocked — the switch still works for this page */
+    }
     document.documentElement.setAttribute("data-theme", next);
     window.dispatchEvent(new Event(THEME_EVENT));
   };
 
   return (
     <button
+      type="button"
+      role="switch"
+      aria-checked={isDark}
+      aria-label="Night mode"
       onClick={toggleTheme}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className="inline-flex h-9 w-9 items-center justify-center text-[var(--color-ink-3)] transition-colors hover:text-[var(--color-ink)]"
+      className="journal-switch"
     >
-      {theme === "dark" ? (
-        <Sun className="h-4 w-4" strokeWidth={1.5} />
-      ) : (
-        <Moon className="h-4 w-4" strokeWidth={1.5} />
-      )}
+      <span className="journal-switch__label" aria-hidden>
+        night
+      </span>
+      <span className="journal-switch__track" aria-hidden>
+        <span className="journal-switch__thumb" />
+      </span>
     </button>
   );
 }

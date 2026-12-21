@@ -1,8 +1,15 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { socialLinks } from "@/lib/data";
+import {
+  ArrowDoodle,
+  CoffeeDoodle,
+  SparkDoodle,
+  SpiralDoodle,
+  StarDoodle,
+  Underline,
+} from "@/components/Doodles";
 
 interface HeroProps {
   onOpenChat?: () => void;
@@ -10,94 +17,115 @@ interface HeroProps {
 
 export function Hero({ onOpenChat }: HeroProps) {
   return (
-    <section
-      id="top"
-      className="relative pt-[calc(var(--nav-height)+var(--space-2xl))] pb-[var(--space-3xl)]"
-    >
-      <div className="page">
-        <div className="grid gap-[var(--space-2xl)] md:grid-cols-12">
-          <div className="md:col-span-8">
-            <motion.h1
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.7, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-              className="display"
-            >
-              Building AI that works in the <em>real world</em>.
-            </motion.h1>
+    <section id="top" className="cover">
+      <div className="page cover__grid">
+        <div className="cover__copy">
+          <p className="eyebrow reveal">
+            field notebook · vol. 02 · Bandung, Indonesia
+          </p>
 
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.7, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-              className="standfirst mt-[var(--space-lg)]"
-            >
-              An AI engineer who ships systems people actually use — from
-              the LLM framework my team builds on every day, to the
-              knowledge-graph stack a government client depends on. Currently
-              with{" "}
-              <span className="text-[var(--color-ink)]">
-                PT. Indonesia Indicator
-              </span>
-              .
-            </motion.p>
+          <h1 className="cover__title reveal" style={{ transitionDelay: "70ms" }}>
+            <span className="cover__hello">Hi, I&apos;m Daffa.</span>
+            <span className="cover__line">
+              I make AI feel less like{" "}
+              <span className="marker">magic</span>,
+            </span>
+            <span className="cover__line">
+              more like a{" "}
+              <span className="marker marker--blue">helpful friend</span>.
+            </span>
+            <Underline className="cover__underline" />
+          </h1>
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.7, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-[var(--space-xl)] flex flex-wrap items-center gap-x-[var(--space-lg)] gap-y-[var(--space-md)]"
-            >
-              <a href="#contact" className="pill">
-                Get in touch
-                <span aria-hidden>→</span>
-              </a>
-              <a href="#work" className="lnk font-[var(--font-display)] text-lg">
-                Read selected work →
-              </a>
-              {onOpenChat && (
-                <button
-                  onClick={onOpenChat}
-                  className="lnk font-[var(--font-display)] text-lg"
-                >
-                  Ask my agent →
-                </button>
-              )}
-            </motion.div>
+          <p className="cover__lede reveal" style={{ transitionDelay: "140ms" }}>
+            AI engineer &amp; LLM specialist. I build the frameworks, RAG
+            pipelines, and quiet infrastructure teams actually rely on —
+            currently with <strong>PT. Indonesia Indicator</strong>.
+          </p>
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.7, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-[var(--space-2xl)] flex flex-wrap items-center gap-x-[var(--space-md)] gap-y-[var(--space-2xs)] font-[var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-[var(--color-ink-3)]"
-            >
-              <span>Find me</span>
-              <span aria-hidden>·</span>
-              {socialLinks.map((link, i) => (
-                <span key={link.name} className="inline-flex items-center gap-[var(--space-md)]">
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="lnk text-[11px] uppercase tracking-[0.08em]"
-                  >
-                    {link.name}
-                  </a>
-                  {i < socialLinks.length - 1 && <span aria-hidden>·</span>}
-                </span>
-              ))}
-            </motion.div>
+          <div
+            className="cover__actions reveal"
+            style={{ transitionDelay: "210ms" }}
+          >
+            <a href="#story" className="hand-link cover__main-link">
+              read the story
+              <span aria-hidden>↓</span>
+            </a>
+            <a href="#contact" className="journal-btn">
+              say hi <span aria-hidden>→</span>
+            </a>
+            {onOpenChat && (
+              <button
+                type="button"
+                onClick={onOpenChat}
+                className="hand-link cover__chat"
+              >
+                ask my agent <span aria-hidden>→</span>
+              </button>
+            )}
           </div>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            className="md:col-span-4 md:pt-[var(--space-md)]"
+          <div
+            className="cover__meta reveal"
+            style={{ transitionDelay: "280ms" }}
           >
-            <ProfileAvatar />
-          </motion.div>
+            <span>find me:</span>
+            {socialLinks.map((link, i) => (
+              <span key={link.name} className="cover__meta-item">
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="lnk"
+                >
+                  {link.name}
+                </a>
+                {i < socialLinks.length - 1 && (
+                  <span className="cover__dot" aria-hidden>
+                    ·
+                  </span>
+                )}
+              </span>
+            ))}
+          </div>
         </div>
+
+        <div
+          className="cover__visual reveal"
+          style={{ transitionDelay: "120ms" }}
+        >
+          <ProfileAvatar />
+
+          <div className="sticky-note cover__note" data-parallax="0.075">
+            <span className="tape tape--note" aria-hidden />
+            <p>currently:</p>
+            <p>
+              making AI <span className="scribble-word">cheaper</span> and a
+              little more reliable.
+            </p>
+          </div>
+
+          <ArrowDoodle className="doodle cover__arrow" data-parallax="0.05" />
+          <StarDoodle className="doodle cover__star" data-parallax="0.09" />
+          <SpiralDoodle
+            className="doodle cover__spiral"
+            data-parallax="0.045"
+          />
+          <SparkDoodle
+            className="doodle cover__spark"
+            data-parallax="0.06"
+          />
+          <CoffeeDoodle
+            className="doodle cover__coffee"
+            data-parallax="0.035"
+          />
+        </div>
+      </div>
+
+      <div className="page cover__foot">
+        <span className="cover__margin-note">
+          <span aria-hidden>↳</span> every good project starts as a messy note.
+        </span>
       </div>
     </section>
   );

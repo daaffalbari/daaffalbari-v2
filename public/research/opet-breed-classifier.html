@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPet breed classifier walkthrough</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    font: 16px/1.4 system-ui, sans-serif;
+    --ink: var(--foreground, light-dark(#182232, #eef3fb));
+    --line: var(--border, light-dark(#d5dce5, #404c63));
+    --accent: var(--chart-1, light-dark(#2948ce, #a6b3ff));
+    --surface: var(--secondary, light-dark(#f0f3fd, #232b41));
+  }
+  body { margin: 0; color: var(--ink); }
+  main { padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+  h1 { margin: 0; font-size: 1.17rem; }
+  p { margin: .45rem 0; font-size: .875rem; }
+  fieldset { min-width: 0; padding: 0; margin: .7rem 0 0; border: 0; }
+  legend { padding: 0; margin-bottom: .35rem; font-size: .8rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: .35rem; }
+  label {
+    display: inline-flex; align-items: center; gap: .25rem; cursor: pointer;
+    padding: .32rem .5rem; border: 1px solid var(--line); border-radius: 6px;
+    font-size: .78rem;
+  }
+  label:has(:checked) { border-color: var(--accent); background: var(--surface); }
+  input { accent-color: var(--accent); margin: 0; }
+  figure { position: relative; height: 114px; overflow: hidden; margin: .75rem 0 .45rem; border-radius: 8px; background: var(--surface); }
+  img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 68% 31%; }
+  .region { display: none; position: absolute; top: 12%; right: 26%; width: 17%; height: 50%; border: 2px solid white; outline: 2px solid #263de2; }
+  fieldset:has(#features:checked) .region { display: block; }
+  fieldset:has(#crop:checked) img { transform: scale(2.4); transform-origin: 64% 52%; }
+  .panel { display: none; }
+  fieldset:has(#photo:checked) .photo,
+  fieldset:has(#features:checked) .features,
+  fieldset:has(#clear:checked) .clear,
+  fieldset:has(#crop:checked) .crop { display: block; }
+  h2 { margin: .2rem 0; font-size: .94rem; }
+  dl { margin: .3rem 0; font-size: .8rem; }
+  dl div { display: grid; grid-template-columns: minmax(0, 1fr) 2.25rem minmax(36px, 24%); align-items: center; gap: .45rem; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  meter { width: 100%; height: .8rem; accent-color: var(--accent); }
+  meter::-webkit-meter-optimum-value { background: var(--accent); }
+  meter::-moz-meter-bar { background: var(--accent); }
+  .note { margin-bottom: 0; }
+  @media (max-width: 400px) {
+    main { padding: 10px; }
+    figure { height: 88px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Same cat, different crop</h1>
+  <p>Explore how losing visual cues can change a breed prediction.</p>
+  <fieldset>
+    <legend>Choose a step</legend>
+    <div class="controls">
+      <label><input type="radio" name="step" id="photo" checked> Photo</label>
+      <label><input type="radio" name="step" id="features"> Features</label>
+      <label><input type="radio" name="step" id="clear"> Wide frame</label>
+      <label><input type="radio" name="step" id="crop"> Tight crop</label>
+    </div>
+    <figure>
+      <img src="../images/projects/opet-photo-classifier.webp" alt="Illustration of a tabby cat being photographed">
+      <span class="region" aria-hidden="true"></span>
+    </figure>
+    <section class="panel photo">
+      <h2>Start with pixels</h2>
+      <p>A single photo contains the pet, along with the light, background, and framing. The model receives the entire image as input.</p>
+    </section>
+    <section class="panel features">
+      <h2>Look for patterns</h2>
+      <p>A CNN combines nearby shapes and textures into visual features. The box illustrates one part of the frame a filter can examine.</p>
+    </section>
+    <section class="panel clear">
+      <h2>Example scores with a wider frame</h2>
+      <dl>
+        <div><dt>American Shorthair</dt><dd>0.72</dd><meter aria-label="American Shorthair score" min="0" max="1" value="0.72"></meter></div>
+        <div><dt>European Shorthair</dt><dd>0.21</dd><meter aria-label="European Shorthair score" min="0" max="1" value="0.21"></meter></div>
+        <div><dt>British Shorthair</dt><dd>0.07</dd><meter aria-label="British Shorthair score" min="0" max="1" value="0.07"></meter></div>
+      </dl>
+      <p>The first two labels are <strong>0.51 apart</strong>.</p>
+    </section>
+    <section class="panel crop">
+      <h2>Example scores after a tight crop</h2>
+      <dl>
+        <div><dt>American Shorthair</dt><dd>0.46</dd><meter aria-label="American Shorthair score" min="0" max="1" value="0.46"></meter></div>
+        <div><dt>European Shorthair</dt><dd>0.42</dd><meter aria-label="European Shorthair score" min="0" max="1" value="0.42"></meter></div>
+        <div><dt>British Shorthair</dt><dd>0.12</dd><meter aria-label="British Shorthair score" min="0" max="1" value="0.12"></meter></div>
+      </dl>
+      <p>The same label leads by <strong>0.04</strong>. Would a wider photo help?</p>
+    </section>
+  </fieldset>
+  <p class="note"><small>Simulated labels and scores for this walkthrough.</small></p>
+</main>
+</body>
+</html>

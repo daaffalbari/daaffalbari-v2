@@ -1,0 +1,135 @@
+---
+title: Agent Runtime & AgentOS
+kind: product
+year: "2025 — 2026"
+company: PT. Indonesia Indicator
+category: AI Platform / Runtime
+featured: false
+order: 6
+description: >-
+  A self-hosted Python runtime for multi-agent systems — agents, teams,
+  workflows, sessions, memory, knowledge, MCP tools, guardrails, model adapters,
+  and a prebuilt AgentOS API and control plane.
+lede: >-
+  Every agent product starts by rebuilding the same infrastructure: sessions,
+  tool loops, memory, streaming, retries, provider adapters, and an API. I
+  worked on the runtime that made all of that a shared foundation instead — and
+  on the AgentOS layer that let teams run it in their own cloud.
+role: AI Engineer · Core Contributor
+timeline: Aug 2025 — May 2026
+team: Core platform team
+stack:
+  - Python 3.12
+  - Pydantic
+  - FastAPI
+  - Agent SDK (eb_labs)
+  - OpenRouter
+  - OpenAI
+  - Anthropic
+  - Google Gemini
+  - MCP
+  - PostgreSQL
+  - SQLite
+  - Redis
+  - Qdrant
+  - Langfuse / OpenTelemetry
+  - pytest
+metrics:
+  - figure: "7"
+    label: Model providers unified behind one agent interface — OpenAI, Anthropic, Google, OpenRouter, Cerebras, xAI, and vLLM
+    accent: true
+  - figure: "10+"
+    label: Persistence and vector-store adapters so the same agent runs locally or in production
+    accent: false
+  - figure: "200+"
+    label: Test modules covering agents, teams, workflows, knowledge, sessions, and database backends
+    accent: false
+  - figure: "1"
+    label: Prebuilt AgentOS FastAPI app and control plane for self-hosted deployments
+    accent: false
+achievements: []
+links: {}
+---
+Agent frameworks are easy to demo and hard to operate. The difficult parts are not the first prompt — they are the second turn, the cancelled run, the tool that needs human approval, the session resumed a day later, and the provider that changes its message format.
+
+I contributed to the runtime and AgentOS layer that own those parts.
+
+## The problem
+
+Teams across the company were building agent products on top of different glue code. Each service reimplemented session storage, conversation history, tool dispatch, retries, streaming events, and provider adapters. That caused three recurring problems:
+
+- **Provider lock-in.** A feature written against one provider's message shape broke when switched to another, especially around tool calls, multimodal input, and reasoning content.
+- **Infrastructure drift.** Some services stored runs in memory, others in SQLite or PostgreSQL, with different session semantics and no shared evaluation trail.
+- **No operational surface.** Every team exposed its own endpoints, auth, and monitoring. There was no standard way to inspect sessions, traces, memory, knowledge, or metrics across agents.
+
+The runtime needed to make the correct path the easy path: a consistent agent API, a durable session model, pluggable storage, and an API server teams could deploy in their own environment.
+
+## What I built
+
+The framework centres on a small set of composable primitives, with AgentOS wrapping them for deployment.
+
+1. **Agent loop and orchestration.** `Agent`, `Team`, and `Workflow` cover single assistants, autonomous teams, and step-based pipelines. Every public capability is available in both synchronous and asynchronous forms. Workflows support conditional branching with `else_steps`, parallel steps, selector functions with explicit step choices, and structured run inputs serialised as JSON rather than stringified objects.
+2. **Tools, MCP, and human-in-the-loop.** Agents call local Python tools and remote MCP servers. Tool execution can be paused for user confirmation, allowing a human to approve or reject sensitive actions before the loop continues. Tool call IDs, custom events, and continuation runs are preserved through the event stream.
+3. **Sessions, memory, and knowledge.** Sessions persist history and state across backends. Memory strategies and knowledge/RAG pipelines cover loaders, chunking, embedders, rerankers, filters, and remote content. I worked on Excel knowledge readers, remote content configuration and handlers, LightRAG reference tracking, and optional dependency loading so using a reader does not require installing every provider SDK.
+4. **Reasoning and reliability.** Runs support retries, tool-call limits, cancellation, hooks, guardrails, output schemas, structured-output parsing, and reasoning-content handling. Event streaming yields typed events including tool execution, custom tool events, and continuation steps.
+5. **Model adapters and observability.** Provider adapters for OpenAI, Anthropic, Google, OpenRouter, Cerebras, xAI, and vLLM normalise messages, tool calls, images, and reasoning. I added OpenAI Responses API support through OpenRouter, tracing integration with Langfuse including per-project credentials and custom metadata, HTTP client limits for vLLM connections, and span handling for different providers.
+6. **AgentOS.** A prebuilt FastAPI application exposes routers for agents, teams, workflows, sessions, memory, knowledge, evals, metrics, traces, registry, database, and health, guarded by auth middleware and scopes. A control plane connects to the same service so teams can inspect and manage their system without sending data to an external SaaS.
+7. **Persistence adapters.** The same abstractions cover PostgreSQL (sync and async), SQLite, Redis, MongoDB, MySQL, DynamoDB, Firestore, GCS JSON, SurrealDB, SingleStore, in-memory, and JSON storage, plus vector database adapters. Migrations and schema definitions live with the runtime.
+8. **Earlier sandbox lineage.** Before this runtime, I also worked on an earlier internal agent platform's sandbox layer: container lifecycle, queueing, resource-aware Docker sandboxes, and socket command handlers. Those lessons about bounded execution informed how later services kept untrusted code away from the API process.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Core runtime | Python 3.12, Pydantic | Agents, teams, workflows, tool schemas, structured outputs |
+| API | FastAPI, AgentOS routers, auth middleware, scopes | Prebuilt self-hosted API and control-plane endpoints |
+| Models | OpenAI, Anthropic, Google, OpenRouter, Cerebras, xAI, vLLM | Provider-specific chat, tools, reasoning, and multimodal support |
+| Knowledge | Document loaders, chunking, embedders, rerankers, remote content, LightRAG | Retrieval-augmented agents with reference tracking |
+| Persistence | PostgreSQL, SQLite, Redis, MongoDB, MySQL, DynamoDB, Firestore, SurrealDB, GCS JSON | Session, memory, knowledge, eval, and metric storage adapters |
+| Integrations | MCP, hooks, guardrails, human confirmation | External tools and safe agent execution |
+| Observability | Langfuse, OpenTelemetry spans, evals, metrics | Traces, usage, and evaluation across agents |
+| Testing | pytest, unit and integration suites | Agent loops, sessions, storage adapters, knowledge, workflows |
+
+## Architecture
+
+```text
+Application / AgentOS client
+        │
+        ▼
+AgentOS FastAPI app
+  auth middleware · scopes · routers
+  sessions · memory · knowledge · evals · traces · metrics
+        │
+        ▼
+Agent / Team / Workflow
+  model adapter ── tools ── MCP ── hooks ── guardrails
+        │
+        ├── event stream (typed events, tool calls, confirmations)
+        ├── session store ── DB adapter (Postgres / SQLite / ...)
+        ├── memory + knowledge ── embedder / vector DB / reranker
+        └── tracing ── Langfuse / OpenTelemetry
+```
+
+The boundary between the runtime and its dependencies is deliberate: the agent layer owns the loop and may depend on a model SDK, while interfaces, schemas, storage, and orchestration utilities remain provider-neutral.
+
+## Performance and reliability
+
+- **Sync and async parity.** Every public method has both variants, so a FastAPI service and a notebook script can share the same agent logic without duplicating code.
+- **Durable state.** Sessions, memory, and run state are persisted through adapters, so restarting a process does not erase conversation context. Database tests exercise the same contracts across SQLite, PostgreSQL, and other stores.
+- **Contained failures.** Retries, cancellation, guardrails, output validation, and human confirmation keep a failed tool or malformed model response from corrupting the rest of the session.
+- **Broad test coverage.** Over 200 test modules cover unit behaviour, integration flows, storage adapters, knowledge readers, workflows, and streaming events — which is what made provider-neutral changes safe to land.
+- **Self-hosted by default.** AgentOS runs inside the customer or team environment, and the control plane reads from it directly; no trace or conversation data has to leave the deployment.
+
+## The hard parts
+
+**Normalising provider messages.** Tool calls, tool results, images, and reasoning blocks have different schemas per provider. A conversation can switch providers mid-session only if history is stored in a neutral representation and converted at the edge. Keeping that conversion lossless for continuation runs was an ongoing design constraint.
+
+**Human-in-the-loop without losing state.** Pausing for approval cannot simply block a worker forever. The runtime has to emit the pending tool request, persist enough state to continue later, and resume from the exact tool-call position when the user responds — including when the tool itself yields custom events.
+
+**Knowledge pipelines with optional heavy dependencies.** A user who only needs a CSV reader should not install every embedding or parsing SDK. Making readers, remote content handlers, and embedders lazy or optional while preserving configuration and typing required careful interface design.
+
+**Testing a multi-backend runtime.** Storage adapters look similar on paper but differ in transaction scope, async drivers, and supported column types. Running a shared contract suite against multiple backends exposed mismatches early and kept feature behaviour consistent.
+
+## What I took away
+
+A framework earns its place when it absorbs the unglamorous middle: session persistence, provider quirks, tool plumbing, cancellation, and observability. The work I remember most is not a new agent capability, but making capabilities behave the same way across providers and storage backends — so product teams could focus on their domain instead of rediscovering the same edge cases. That runtime became the base under several of the company's later agent products.

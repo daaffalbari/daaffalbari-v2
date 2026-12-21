@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic coherence comparison</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    font: 16px/1.45 system-ui, sans-serif;
+    --ink: var(--foreground, light-dark(#182232, #eef3fb));
+    --line: var(--border, light-dark(#d5dce5, #3c4658));
+    --baseline: var(--chart-2, light-dark(#6a788e, #9baac1));
+    --aggregate: var(--chart-1, light-dark(#245dba, #81acfc));
+  }
+  body { margin: 0; color: var(--ink); }
+  section { padding: 15px; border: 1px solid var(--line); border-radius: 14px; }
+  h1 { font-size: 1.15rem; margin: 0 0 .25rem; }
+  p { margin: .5rem 0; font-size: .875rem; }
+  fieldset { min-width: 0; margin: .8rem 0 0; border: 0; padding: 0; }
+  legend { font-size: .82rem; margin-bottom: .25rem; }
+  label { display: inline-flex; align-items: center; margin: 0 .85rem .4rem 0; font-size: .85rem; cursor: pointer; }
+  input { accent-color: var(--aggregate); margin: 0 .3rem 0 0; }
+  .comparison { display: none; }
+  fieldset:has(#abstract:checked) .abstract,
+  fieldset:has(#results:checked) .results { display: block; }
+  .row { margin: .75rem 0; }
+  .row p { display: flex; justify-content: space-between; gap: .5rem; margin: 0 0 .2rem; }
+  .track { height: 14px; background: var(--line); border-radius: 5px; overflow: hidden; }
+  .bar { width: var(--value); height: 100%; background: var(--baseline); }
+  .merged .bar { background: var(--aggregate); }
+  .axis { display: flex; justify-content: space-between; font-size: .76rem; }
+  .note { border-top: 1px solid var(--line); margin: .8rem 0 0; padding-top: .65rem; }
+</style>
+<section>
+  <h1>What changed after merging topics?</h1>
+  <p>Compare the scores reported in two sections of the rupiah study.</p>
+  <fieldset>
+    <legend>Scores from</legend>
+    <label><input type="radio" name="source" id="abstract" checked> Abstract</label>
+    <label><input type="radio" name="source" id="results"> Results section</label>
+    <div class="comparison abstract" aria-label="Abstract scores">
+      <div class="row">
+        <p>Baseline LDA <strong>0.422</strong></p>
+        <div class="track" aria-hidden="true"><div class="bar" style="--value: 42.2%"></div></div>
+      </div>
+      <div class="row merged">
+        <p>Aggregated topics <strong>0.644</strong></p>
+        <div class="track" aria-hidden="true"><div class="bar" style="--value: 64.4%"></div></div>
+      </div>
+    </div>
+    <div class="comparison results" aria-label="Results section scores">
+      <div class="row">
+        <p>Baseline LDA <strong>0.4112</strong></p>
+        <div class="track" aria-hidden="true"><div class="bar" style="--value: 41.12%"></div></div>
+      </div>
+      <div class="row merged">
+        <p>Aggregated topics <strong>0.6447</strong></p>
+        <div class="track" aria-hidden="true"><div class="bar" style="--value: 64.47%"></div></div>
+      </div>
+    </div>
+    <div class="axis" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
+  </fieldset>
+  <p class="note">Coherence measures how well the leading words fit together. The paper reports improvement in 7 of 10 trials.</p>
+</section>
+</html>

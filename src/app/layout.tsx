@@ -1,19 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, IBM_Plex_Mono } from "next/font/google";
+import { Bodoni_Moda, IBM_Plex_Mono, Inter } from "next/font/google";
 import { SITE_URL, personalInfo, experiences, education } from "@/lib/data";
+import { Navigation } from "@/components/Navigation";
+import { Footer } from "@/components/Footer";
+import { JournalRuntime } from "@/components/JournalRuntime";
 import "./globals.css";
 
-const fraunces = Fraunces({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const bodoni = Bodoni_Moda({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
-  variable: "--font-fraunces",
+  variable: "--font-bodoni",
   display: "swap",
 });
 
 const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400"],
+  weight: ["400", "500"],
   variable: "--font-plex-mono",
   display: "swap",
 });
@@ -22,13 +31,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Daffa Albari — AI Engineer",
   description:
-    "Building AI that works in the real world. LLM frameworks, RAG, knowledge graphs, and the boring infrastructure that keeps it all running.",
+    "A field notebook from an AI engineer who ships systems people actually use — LLM frameworks, RAG, knowledge graphs, and the boring infrastructure that keeps it all running.",
   keywords: [
     "AI Engineer",
     "LLM Specialist",
     "Machine Learning",
     "RAG",
     "LLM Agents",
+    "Knowledge Graph",
     "Kubernetes",
     "Python",
     "TensorFlow",
@@ -45,7 +55,7 @@ export const metadata: Metadata = {
     siteName: "Daffa Albari",
     title: "Daffa Albari — AI Engineer",
     description:
-      "Building AI that works in the real world. LLM frameworks, RAG, knowledge graphs.",
+      "A field notebook from an AI engineer who ships systems people actually use.",
     images: [
       {
         url: "/og-image.png",
@@ -59,7 +69,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Daffa Albari — AI Engineer",
     description:
-      "Building AI that works in the real world. LLM frameworks, RAG, knowledge graphs.",
+      "A field notebook from an AI engineer who ships systems people actually use.",
     images: ["/og-image.png"],
   },
   robots: {
@@ -78,15 +88,23 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0E1A" },
+  ],
 };
 
+// Runs before paint so the first frame already has the right paper state.
 const themeScript = `
   (function() {
     try {
       var stored = localStorage.getItem('theme');
       var theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       document.documentElement.setAttribute('data-theme', theme);
-    } catch (e) {}
+      document.documentElement.classList.add('js');
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
   })();
 `;
 
@@ -99,7 +117,7 @@ const personJsonLd = {
   jobTitle: personalInfo.title,
   description: personalInfo.bio,
   url: SITE_URL,
-  image: `${SITE_URL}/images/profile/daffa_2.jpg`,
+  image: `${SITE_URL}/images/profile/daffa_portrait.jpg`,
   email: `mailto:${personalInfo.email}`,
   sameAs: [personalInfo.linkedin, personalInfo.github],
   ...(currentJob && {
@@ -123,7 +141,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${fraunces.variable} ${plexMono.variable}`}
+      className={`${inter.variable} ${bodoni.variable} ${plexMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
@@ -132,7 +150,15 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <a href="#main-content" className="skip-link">
+          Skip to the page
+        </a>
+        <Navigation />
+        <JournalRuntime />
+        <div id="main-content">{children}</div>
+        <Footer />
+      </body>
     </html>
   );
 }

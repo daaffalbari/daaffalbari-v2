@@ -1,0 +1,130 @@
+---
+title: Geospatial Intelligence Dashboards
+kind: product
+year: "2026"
+company: PT. Indonesia Indicator
+category: Geospatial / Situational Awareness
+featured: false
+order: 12
+description: >-
+  Map-first situational awareness views for monitoring global events, risk
+  clusters, and maritime activity — built on Mapbox GL, Deck.gl, and a shared
+  tactical design language.
+lede: >-
+  A map can show everything and still communicate nothing. I contributed to the
+  geospatial layer of a full-stack situational awareness platform — seven
+  cluster dashboards, maritime chokepoint overlays, and cartography guidance —
+  so analysts could read complex event streams at a glance.
+role: AI Engineer · Geospatial Dashboard Contributor
+timeline: Apr 2026
+team: Cross-functional product team
+stack:
+  - React 19
+  - TypeScript
+  - Vite
+  - Mapbox GL JS
+  - Deck.gl
+  - D3
+  - Three.js
+  - Zustand
+  - Node.js / Express 5
+  - SQLite
+  - WebSockets / SSE
+metrics:
+  - figure: "7"
+    label: Cluster dashboards built around distinct domains of global and regional activity
+    accent: true
+  - figure: "4"
+    label: Major map modules reworked — conflict escalation, geo-economy, global power, and maritime
+    accent: false
+  - figure: "GPU"
+    label: Rendering path for dense layers through Mapbox GL and Deck.gl
+    accent: false
+  - figure: "1"
+    label: Shared tactical map language across cluster views, maritime overlays, and detail panels
+    accent: false
+achievements: []
+links: {}
+---
+Situational awareness is a data visualisation problem disguised as a map problem. Events arrive with coordinates, categories, severity, sources, and time stamps. Put all of them on a map at once and the result is noise; hide too much and the analyst misses the pattern.
+
+I worked on the geospatial views that had to strike that balance.
+
+## The problem
+
+The platform brings together several streams — global events, economic and power indicators, conflict signals, and maritime vessel activity — each with its own schema and map interaction needs:
+
+- **Dense layers need visual hierarchy.** Hundreds of event markers, heatmaps, relationship arcs, and overlays compete for the same screen.
+- **Each analytical cluster asks different questions.** A conflict view needs escalation markers; a geo-economic view needs trade and resource context; a maritime view needs chokepoints, vessel tracks, and anomaly highlights.
+- **Geographic framing matters.** Analysts should land on a map that already frames the relevant region, with clustered markers and detail panels that do not collide.
+- **The platform spans many modules.** The larger product includes mission planning, course-of-action generation, simulation playback, sensor management, fleet analytics, and 360-degree viewers. The map layer has to feel consistent across all of them.
+- **The cartography itself has to be documented.** Consistent dark styling, clustering, 3D extrusions, and performance patterns needed reusable guidance rather than one-off CSS.
+
+## What I built
+
+My contribution focused on the cluster dashboards, the maritime module, and the mapping standards the rest of the platform could follow.
+
+1. **Seven cluster dashboards.** Built and refined dashboard pages around distinct monitoring domains, each combining map layers, event panels, risk indicators, and timeline controls. The dashboards reused shared layout, list, filter, and detail components so a new cluster did not become a new design system.
+2. **Map-driven module rework.** I reworked four major map modules — conflict escalation, geo-economy, global power, and maritime — adding stronger map interaction, clearer region framing, updated metrics and legends, and layout changes that kept detail panels readable over dense layers.
+3. **Maritime module and chokepoints.** Enhanced the maritime view with Mapbox integration, updated strategic chokepoint data, vessel and route overlays, and playback-friendly detail views. The module connects to the platform's AIS tracking and anomaly engine, which flags dark ships, AIS spoofing, route deviation, and speed anomalies.
+4. **Cartography and mapping guidance.** I added a structured Mapbox skill library covering cartography, data visualisation patterns, geospatial operations, style patterns, search, quality checks, and web performance — including clustering, 3D extrusions, legends, dark styles, and token management. This became a reference for building new map screens consistently.
+5. **Platform context.** The surrounding application is a React 19 + Vite front end with Mapbox GL JS and Deck.gl for GPU-accelerated layers, D3 for charts, Three.js/Pannellum for 3D and panorama views, Zustand for state, and an Express 5 API backed by SQLite with JWT auth, SSE streaming, LLM mission and course-of-action agents, and background maritime refresh jobs. I kept my changes aligned with those existing contracts rather than introducing parallel state or API layers.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Front end | React 19, TypeScript, Vite | Dashboard routes, components, typed map state |
+| Mapping | Mapbox GL JS, Deck.gl, GeoJSON | Basemaps, layers, GPU aggregation, markers and overlays |
+| Charts and 3D | D3.js, Three.js, React Three Fiber, Pannellum | Charts, 3D assets, 360-degree views |
+| State and routing | Zustand, React Router v7 | Shared UI state and multi-page navigation |
+| Backend | Node.js (ESM), Express 5 | REST endpoints, SSE streaming, LLM orchestration |
+| Data | SQLite (`better-sqlite3`, WAL) | Events, plans, simulations, users, and cached data |
+| Integrations | Mapbox APIs, AIS feed, OSINT feeds, LLM provider | Live geospatial and intelligence inputs |
+| Jobs | Background refresh and TTL caches | Periodic maritime and market updates |
+
+## Architecture
+
+```text
+Event feeds · AIS data · OSINT · economic indicators
+                     │
+                     ▼
+          Express 5 API + SQLite (WAL)
+          REST · SSE · background refresh
+                     │
+                     ▼
+              React 19 dashboard
+      ┌──────────────┼──────────────┐
+      ▼              ▼              ▼
+ Cluster views   Maritime module   Detail panels
+ K1–K7           chokepoints,      metrics, legends,
+ event layers    vessel tracks     timeline filters
+      └──────────────┼──────────────┘
+                     ▼
+     Mapbox GL JS + Deck.gl shared map layer
+```
+
+The cluster views consume the same event and map abstractions as the rest of the platform, while each dashboard declares which layers, metrics, and detail cards it needs.
+
+## Performance and reliability
+
+- **GPU-first dense layers.** Mapbox GL JS and Deck.gl keep clustering, heatmaps, and large point sets interactive where DOM markers would choke.
+- **Consistent map contracts.** Shared layer components and a single set of map style rules prevent each dashboard from inventing its own colours, zoom behaviour, or marker logic.
+- **Smart initial framing.** Map views fit to the relevant region or layer bounds instead of dropping the analyst on a world view that requires immediate zooming.
+- **Server-side caching for external data.** Market and feed proxies use TTL caches, and maritime refresh runs as a background job, keeping the UI responsive when upstream sources are slow.
+- **Graceful density handling.** Clustering, categorical colour scales, and legends make it possible to read dense areas without hiding the underlying data.
+- **Credential hygiene.** I removed a tracked environment file from the repository and added it to `.gitignore`, preventing accidental secret exposure as the project moved forward.
+
+## The hard parts
+
+**Designing for seven different questions on one map grammar.** Every cluster dashboard needs layers, legends, filters, and detail cards, but each asks a different analytical question. The solution was to keep the interaction grammar shared — select, filter, inspect, play over time — while letting each cluster define its own layer mix and metric cards.
+
+**Mapping strategic geography accurately.** Chokepoints, maritime regions, and risk themes only work if the geographic data and labels are correct and consistent across views. Updating the data alongside the map interactions meant the maritime dashboard reflected the real world rather than a static mock.
+
+**Readable dark cartography.** The platform's tactical dark theme uses high-contrast accent colours for status and risk. On a dark basemap, layer colours, marker halos, and legend contrast need to be tuned together; otherwise alerts either disappear into the background or overwhelm the map. Documenting those patterns as reusable mapping guidance helped new modules start from a working baseline.
+
+**Keeping changes surgical in a large codebase.** The platform is broad and fast-moving. Most of my edits were contained within page and component boundaries, reusing existing stores, API services, and map components so the dashboards gained capability without destabilising the rest of the product.
+
+## What I took away
+
+Geospatial interfaces succeed when the map is not decoration but the primary index into the data. The work I am proudest of is not a single clever layer; it is the consistency across seven dashboards — the same visual language, the same readable legends, the same way of inspecting an event — so an analyst can move from conflict to maritime activity without relearning the interface.

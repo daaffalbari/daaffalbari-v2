@@ -1,0 +1,77 @@
+---
+title: What 6,353 Posts About the Rupiah Taught Us About Topic Modeling
+publishedAt: 2026-12-21
+draft: false
+excerpt: >-
+  A dashboard full of keywords still leaves work for the analyst. See how
+  researchers behind SociaLabs merged overlapping LDA topics and tested
+  whether the results were easier to interpret.
+coverAlt: ""
+tags:
+  - Topic Modeling
+  - NLP
+  - SociaLabs
+---
+Your dashboard shows *rupiah melemah*, *dolar naik*, and *nilai tukar anjlok*
+as rising topics. On a busy morning those might look like three alerts.
+Read the keywords together and they could all be about the weakening rupiah
+against the US dollar. How do you give an analyst one useful topic while
+keeping genuinely different discussions visible?
+
+That is the problem Adnan Al-farizi Rahmat, Adam Mukharil Bachtiar, Dian
+Dharmayanti, and Fakhrian Fadlia Adwijaya tackled in
+*Enhancing Topic Modeling Coherence through Aggregation*. Their SociaLabs
+case study analyzed **6,353 posts** about the rupiah and inflation collected
+from X between April 1 and 30, 2024.
+
+## What a topic model actually gives you
+
+Latent Dirichlet Allocation, or LDA, learns which words tend to appear
+together across a collection of documents. It describes each topic as a
+distribution over words and each post as a mixture of topics. A post about
+the exchange rate and grocery prices can therefore have some weight in both
+themes. The model gives you ranked words and topic weights. The analyst
+still needs an explanation of what those words describe.
+
+The number of topics is a setting you choose before fitting the model.
+With a small topic count, several related discussions can land under a broad
+theme. With a larger count, one theme may appear on the dashboard in several
+slightly different forms. The rupiah study addressed this by fitting LDA at
+several topic counts and comparing the results.
+
+## How overlapping topics became one label
+
+1. **Prepare the posts.** The researchers normalized the text, split it into
+   tokens, and removed common words before fitting the models. Consistent
+   preprocessing made it easier to compare topics across runs.
+2. **Compare the topic distributions.** They used cosine similarity and
+   Jensen–Shannon divergence to compare how much weight topics assigned to
+   the same words. Closely matching topics could then be merged. In one
+   reported example, eight LDA configurations yielded three aggregated topics.
+3. **Interpret the merged topics.** A leading group of terms included
+   *rupiah*, *dolar*, *melemah*, and *tukar*. The researchers fed aggregated
+   topic outputs to GPT-4 to turn the word lists into short descriptions.
+   Other groups concerned economic growth initiatives and investment in
+   sectors including bioethanol and sugar.
+
+## How the study judged the result
+
+{% researchVisual visual="topic-coherence" /%}
+
+The researchers measured **topic coherence** by examining how often a topic’s
+leading terms appear together in the collection. Aggregation improved
+coherence in **7 of 10 trials**, according to the paper. The abstract reports
+**0.422 to 0.644**, and the results section reports **0.4112 to 0.6447**.
+The figures differ, so the clearest takeaway is how often aggregation helped
+in this experiment.
+
+For an analyst, the next check is to open posts behind the label. A
+coherent list can still mix two useful angles, such as exchange-rate
+commentary and reports about grocery prices. I’d keep those themes separate
+if the distinction changes what the reader investigates. I’d also give the
+reader the collection dates and a few representative posts alongside the
+label. That lets them check how far the interpretation goes before quoting
+it in a report.
+
+[See the SociaLabs case studies](../../work/socialabs) ·
+[Follow the conversation with social network analysis](../../blog/social-network-analysis-socialabs)

@@ -3,16 +3,16 @@ title: MainChick
 kind: product
 year: 2023–2024
 company: UNIKOM CODELABS
-category: Mobile/ML
+category: Agritech / Mobile/ML
 featured: true
-order: 2
+order: 19
 description: >-
   A smart assistant for poultry farmers — monitors barn conditions and early
   signs of disease, with a chatbot that genuinely knows its chickens.
 lede: >-
-  Barns fail quietly: a temperature drift, an early infection, a missed
-  symptom. MainChick watches around the clock so problems surface before
-  they spread.
+  Monitoring chicken barns with IoT and machine learning — so a temperature
+  swing, an early infection, or a missed symptom surfaces before it becomes an
+  outbreak.
 role: AI/ML Engineer
 timeline: "2023–2024"
 team: UNIKOM CODELABS team
@@ -21,42 +21,76 @@ stack:
   - IoT
   - Chatbot
   - Android
-coverImage: mainchick.png
-coverAlt: MainChick poultry management app
-coverCaption: Plate · MainChick monitoring dashboard
+coverImage: mainchick-hero.webp
+coverAlt: MainChick dashboard and mobile app beside a poultry farmer in a barn
+coverCaption: Plate · MainChick dashboard, mobile app, and the barn it watches
 gallery: []
 metrics:
+  - figure: 43%
+    label: Lower broiler mortality from early disease detection and real-time monitoring
+    accent: true
+  - figure: 28%
+    label: Heavier broilers from optimised barn conditions
+    accent: false
   - figure: 24/7
     label: Barn condition monitoring
-    accent: true
-  - figure: Top 2
-    label: Astranauts 2023
     accent: false
 achievements:
   - Finalist Google Solution Challenge 2024
   - Finalist International Imagine Cup 2023
   - Top 2 Astranauts 2023
 links:
-  live: https://mainchick.unikomcodelabs.id/
-  video: https://www.youtube.com/watch?v=rNzA4hNCjNk
+  video: https://www.youtube.com/watch?v=f_BT4aBjyaA
+  videoTitle: MainChick (Maintenance Chicken) · GDSC Solution Challenge 2024
   github: https://github.com/daaffalbari/mainchick-mobile
 ---
-MainChick keeps an eye on barn conditions 24/7 and flags potential health
-issues before they become outbreaks.
+## Background
 
-## The problem
+Chicken is one of the most-eaten proteins on the planet — an estimated 76
+billion birds every year. Behind that number, broiler farming runs on thin
+margins. High mortality rates, driven by temperature, humidity, ammonia, and
+other barn conditions that shift quietly, can wipe out a flock's worth of
+investment before anyone notices.
 
-In poultry farming, small environmental drifts and early infections are easy to
-miss and expensive to catch late. Farmers needed a way to see trouble coming.
+Farmers needed a way to see trouble coming.
 
-## What we built
+## Description
 
-A sensor-fed monitoring system tracking temperature, humidity, and other barn
-conditions, paired with an ML layer that spots early warning signs. An AI
-chatbot answers day-to-day poultry questions — trained well enough to be
-genuinely useful, not a gimmick.
+MainChick is a smart assistant for poultry farmers. Three parts work together:
+a sensor-fed monitoring system that tracks barn conditions such as
+temperature, humidity, and ammonia in real time; a machine-learning layer that
+identifies early signs of disease and flags them for timely intervention; and a
+chatbot that answers day-to-day chicken-care and disease-prevention questions.
 
-## Results
+As the AI/ML engineer on the team, I focused on the early-warning model and
+the chatbot.
 
-The system reached the finals of both the Google Solution Challenge and the
-International Imagine Cup, and placed top two at Astranauts 2023.
+## Process
+
+MainChick's development followed the design-thinking methodology, keeping the
+farmer at the centre of every stage:
+
+1. **Empathize** — in-depth interviews and focus-group discussions with poultry
+   farmers to understand their daily challenges and needs.
+2. **Define** — synthesised those conversations into personas and affinity
+   maps, then focused on the barn conditions that actually predict trouble.
+3. **Ideate** — explored solutions with "How Might We" questions, user-flow
+   diagrams, and Crazy8s sketching sessions; on the ML side, this is where we
+   chose the signals the early-warning model should watch.
+4. **Prototype** — built high-fidelity prototypes in Figma alongside the
+   sensor-fed app, the disease-detection model, and the poultry chatbot.
+5. **Testing** — usability tests with real farmers, measured with System
+   Usability Scale (SUS) questionnaires and in-depth interviews, feeding each
+   round of feedback back into the build.
+
+## Impact
+
+With early warnings reaching farmers in time to act, MainChick changed
+outcomes on the farm — and reached beyond it:
+
+- **SDG 2 · Zero hunger** — a steadier supply of high-protein food through
+  healthier poultry production.
+- **SDG 9 · Industry, innovation and infrastructure** — IoT and AI as everyday
+  smart-farming tools, setting a new standard for agriculture.
+- **SDG 12 · Responsible consumption and production** — optimised barn
+  resources and less waste on the farm.

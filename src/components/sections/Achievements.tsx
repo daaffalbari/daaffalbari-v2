@@ -1,70 +1,66 @@
-"use client";
-
-import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
-import { achievements } from "@/lib/data";
+import { achievements, education } from "@/lib/data";
+import { SparkDoodle, StarDoodle, Underline } from "@/components/Doodles";
 
 export function Achievements() {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-
   return (
-    <section id="achievements" ref={ref} className="chapter">
+    <section id="achievements" className="chapter chapter--stamps">
       <div className="page">
-        <motion.header
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="chapter-head"
-        >
-          <span className="chapter-head__num">№ 05 · Awards</span>
-          <h2 className="chapter-head__title">
-            Recognition along the way.
+        <header className="section-head reveal">
+          <p className="eyebrow">04 · margin notes</p>
+          <h2 className="section-title">
+            A few <em>stamps</em> in the notebook.
+            <Underline className="section-title__underline" />
           </h2>
-        </motion.header>
+          <p className="standfirst section-head__standfirst">
+            Competitions and certifications that taught me to ship under
+            pressure — and to explain my choices without hiding behind jargon.
+          </p>
+        </header>
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.6, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-          className="standfirst mb-[var(--space-xl)]"
-        >
-          A handful of competitions and certifications that taught me to ship
-          under pressure.
-        </motion.p>
+        <div className="stamps__grid">
+          <ol className="stamp-list">
+            {achievements.map((item, index) => (
+              <li
+                key={item.id}
+                className="stamp reveal"
+                style={{ transitionDelay: `${index * 50}ms` }}
+              >
+                <span className="stamp__year">{item.year}</span>
+                <div className="stamp__body">
+                  <h3 className="stamp__title">{item.title}</h3>
+                  <p className="stamp__org">{item.organization}</p>
+                </div>
+                <StarDoodle className="doodle-pop stamp__star" />
+              </li>
+            ))}
+          </ol>
 
-        <ol className="border-t border-[var(--color-ink)]">
-          {achievements.map((item, index) => (
-            <motion.li
-              key={item.id}
-              initial={{ opacity: 0 }}
-              animate={isInView ? { opacity: 1 } : {}}
-              transition={{
-                duration: 0.5,
-                delay: 0.1 + index * 0.05,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-              className="grid grid-cols-[3rem_1fr_auto] items-baseline gap-[var(--space-md)] border-b border-[var(--color-rule)] py-[var(--space-md)]"
-            >
-              <span className="font-[var(--font-mono)] text-xs uppercase tracking-[0.08em] text-[var(--color-ink-3)]">
-                №{String(index + 1).padStart(2, "0")}
+          <aside className="stamps__card note-card reveal" style={{ transitionDelay: "120ms" }}>
+            <span className="tape tape--left" aria-hidden />
+            <p className="eyebrow">also on this page</p>
+            <h3 className="stamps__card-title">the degree</h3>
+            <p className="stamps__degree">
+              {education.institution}
+              <span>
+                {education.degree} · {education.period}
               </span>
-
-              <div className="min-w-0">
-                <h3 className="font-[var(--font-display)] text-xl font-medium tracking-tight text-[var(--color-ink)]">
-                  {item.title}
-                </h3>
-                <p className="mt-[var(--space-3xs)] text-sm text-[var(--color-ink-2)]">
-                  <span className="italic">{item.organization}</span>
-                </p>
-              </div>
-
-              <span className="font-[var(--font-mono)] text-xs uppercase tracking-[0.08em] text-[var(--color-ink-3)] whitespace-nowrap">
-                {item.year}
-              </span>
-            </motion.li>
-          ))}
-        </ol>
+              <span>GPA {education.gpa}</span>
+            </p>
+            <div className="stamps__coursework">
+              <p className="eyebrow">notable coursework</p>
+              <ul>
+                {education.coursework.map((course) => (
+                  <li key={course}>{course}</li>
+                ))}
+              </ul>
+            </div>
+            <SparkDoodle className="doodle stamps__spark" data-parallax="0.05" />
+            <p className="stamps__aside">
+              &ldquo;the model is the easy part&rdquo; — a note I keep
+              re-learning.
+            </p>
+          </aside>
+        </div>
       </div>
     </section>
   );

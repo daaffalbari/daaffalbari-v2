@@ -1,37 +1,21 @@
-"use client";
-
-import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
-import { skills, education } from "@/lib/data";
-import { ActivityGraph } from "@/components/ActivityGraph";
+import { education, skills } from "@/lib/data";
+import { SparkDoodle, Squiggle, Underline } from "@/components/Doodles";
 
 export function About() {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-
   return (
-    <section id="about" ref={ref} className="chapter">
+    <section id="about" className="chapter chapter--about">
       <div className="page">
-        <motion.header
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="chapter-head"
-        >
-          <span className="chapter-head__num">№ 02 · About</span>
-          <h2 className="chapter-head__title">
-            Less magic. More boring infrastructure that holds.
+        <header className="section-head reveal">
+          <p className="eyebrow">01 · before the timeline</p>
+          <h2 className="section-title">
+            A short page about the person <em>holding the pen</em>.
+            <Underline className="section-title__underline" />
           </h2>
-        </motion.header>
+        </header>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.7, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-          className="grid gap-[var(--space-2xl)] md:grid-cols-12"
-        >
-          <div className="md:col-span-7">
-            <p className="lede lede--dropcap">
+        <div className="about__grid">
+          <div className="about__copy reveal">
+            <p className="lede">
               I build AI that earns its keep — observable, debuggable, and
               cheap enough to leave running. The interesting work is rarely
               the model; it&apos;s the plumbing around it, the failure modes,
@@ -39,7 +23,7 @@ export function About() {
               upstream changes.
             </p>
 
-            <p className="mt-[var(--space-md)] text-[var(--color-ink-2)] max-w-[var(--measure-prose)]">
+            <p>
               Right now that means LLM frameworks the whole team builds on,
               cost-tuned inference pipelines, and knowledge-graph stacks where
               hallucination is a regulatory problem, not a UX one. I&apos;m
@@ -48,66 +32,61 @@ export function About() {
               it.
             </p>
 
-            <p className="mt-[var(--space-md)] text-[var(--color-ink-2)] max-w-[var(--measure-prose)]">
+            <p>
               Outside that, I&apos;ll cheerfully ship a clean React app, a
               mobile build, or a half-baked pixel-art weekend project. The
               breadth keeps the depth honest.
             </p>
+
+            <Squiggle className="about__squiggle" />
           </div>
 
-          <aside className="md:col-span-5 md:border-l md:border-[var(--color-rule)] md:pl-[var(--space-xl)]">
-            <dl className="space-y-[var(--space-md)]">
+          <aside className="about__card note-card reveal" style={{ transitionDelay: "80ms" }}>
+            <span className="tape tape--left" aria-hidden />
+            <p className="eyebrow">the index card</p>
+            <dl className="about__facts">
               <div>
-                <dt className="eyebrow">Based</dt>
-                <dd className="mt-[var(--space-2xs)] font-[var(--font-display)] text-lg text-[var(--color-ink)]">
-                  Bandung, Indonesia · remote-friendly
-                </dd>
+                <dt>based</dt>
+                <dd>Bandung, Indonesia · remote-friendly</dd>
               </div>
               <div>
-                <dt className="eyebrow">Studied</dt>
-                <dd className="mt-[var(--space-2xs)] font-[var(--font-display)] text-lg text-[var(--color-ink)]">
+                <dt>currently</dt>
+                <dd>AI Engineer / Researcher · PT. Indonesia Indicator</dd>
+              </div>
+              <div>
+                <dt>studied</dt>
+                <dd>
                   {education.institution}
-                </dd>
-                <dd className="mt-[var(--space-3xs)] text-sm text-[var(--color-ink-3)]">
-                  {education.degree} · GPA {education.gpa}
-                </dd>
-              </div>
-              <div>
-                <dt className="eyebrow">Currently</dt>
-                <dd className="mt-[var(--space-2xs)] font-[var(--font-display)] text-lg text-[var(--color-ink)]">
-                  AI Engineer · PT. Indonesia Indicator
+                  <span className="about__sub">
+                    {education.degree} · GPA {education.gpa}
+                  </span>
                 </dd>
               </div>
             </dl>
+            <SparkDoodle className="doodle-pop about__spark" />
           </aside>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.7, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-[var(--space-3xl)]"
-        >
-          <h3 className="eyebrow">Working knowledge</h3>
-          <div className="mt-[var(--space-md)] grid gap-[var(--space-xl)] md:grid-cols-3">
+        <div className="about__toolbox reveal">
+          <div className="about__toolbox-head">
+            <p className="eyebrow">things in my pencil case</p>
+            <p className="about__toolbox-note">
+              no skill bars here — just the tools I reach for.
+            </p>
+          </div>
+          <div className="about__skill-groups">
             {Object.entries(skills).map(([category, list]) => (
-              <div key={category}>
-                <h4 className="font-[var(--font-display)] text-lg font-medium tracking-tight text-[var(--color-ink)]">
-                  {category}
-                </h4>
-                <ul className="mt-[var(--space-sm)] flex flex-wrap gap-[var(--space-2xs)]">
+              <div key={category} className="about__skill-group">
+                <h3>{category}</h3>
+                <ul>
                   {list.map((skill) => (
-                    <li key={skill}>
-                      <span className="tag">{skill}</span>
-                    </li>
+                    <li key={skill}>{skill}</li>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
-        </motion.div>
-
-        <ActivityGraph />
+        </div>
       </div>
     </section>
   );

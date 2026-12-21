@@ -30,10 +30,10 @@ const commands = [
     group: "Navigation",
   },
   {
-    id: "experience",
-    label: "Go to Experience",
+    id: "story",
+    label: "Go to the story",
     icon: Briefcase,
-    action: () => (window.location.hash = "#experience"),
+    action: () => (window.location.hash = "#story"),
     group: "Navigation",
   },
   {
@@ -153,7 +153,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, delay: 0.04 }}
-            className="w-full max-w-[36rem] border border-[var(--color-ink)] bg-[var(--color-paper)]"
+            className="w-full max-w-[36rem] overflow-hidden rounded-[18px] border border-[var(--color-ink)] bg-[var(--color-paper)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 border-b border-[var(--color-rule)] px-4 py-3">
@@ -166,7 +166,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search or type a command…"
+                placeholder="Search the notebook…"
                 className="flex-1 bg-transparent font-[var(--font-body)] text-base text-[var(--color-ink)] outline-none placeholder:text-[var(--color-ink-3)]"
               />
               <kbd className="font-[var(--font-mono)] text-[10px] uppercase tracking-[0.08em] text-[var(--color-ink-3)]">

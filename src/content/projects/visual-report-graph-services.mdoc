@@ -1,0 +1,162 @@
+---
+title: Visual Report & Graph Services
+kind: product
+year: "2025 — 2026"
+company: PT. Indonesia Indicator
+category: Visualization & Reporting
+featured: false
+order: 9
+description: >-
+  Three connected services that turn text and event data into network graphs,
+  charts, maps, infographic reports, and safely editable HTML presentations —
+  with deterministic validation and reversible edits.
+lede: >-
+  Analysts can read a table, but decision-makers need a map, a graph, or a
+  one-page brief. I worked across the services that convert structured text and
+  event feeds into visual artifacts, generate country-level visual reports, and
+  let an AI assistant edit S3-hosted HTML infographics and slide decks without
+  breaking them.
+role: AI Engineer · Builder
+timeline: Jun 2025 — Oct 2026
+team: Visual intelligence and report teams
+stack:
+  - Python 3.12
+  - FastAPI
+  - MCP
+  - LLM agents
+  - Qdrant
+  - Redis
+  - S3
+  - Elasticsearch
+  - Mapbox GL / Leaflet
+  - GeoJSON
+  - ECharts / Plotly
+  - Reveal.js
+  - Kafka
+  - Docker
+metrics:
+  - figure: "3"
+    label: Connected services — graph and visual generation, event report visualisation, and safe HTML editing
+    accent: true
+  - figure: "10+"
+    label: Specialised agent roles across extraction, graph construction, charting, formatting, validation, and summarisation
+    accent: false
+  - figure: "4"
+    label: Report output formats produced from event data — HTML, PDF, PowerPoint, and Word
+    accent: false
+  - figure: "100%"
+    label: HTML edits backed up before change with validation and rollback available
+    accent: false
+achievements: []
+links: {}
+---
+A visual report is a chain of transformations: raw text or events become structured facts, facts become a graph or map, and the result becomes a file someone can present. Each step can silently corrupt the next. I worked on the services that make that chain explicit, inspectable, and recoverable.
+
+## The problem
+
+The company's analysis products needed three visual capabilities that shared the same underlying problems:
+
+- **Text-to-visual generation.** Given source text, produce a network graph of entities and relations, a chart, a framework diagram, or an infographic — and reject output that does not match the source.
+- **Event-to-report visualisation.** Given incident or event datasets, build a geographic story: affected countries, risk levels, event summaries, connection lines, maps with info boxes, and exportable PDF, PowerPoint, Word, and HTML reports.
+- **Safe HTML editing.** Generated infographics and Reveal.js decks are HTML files stored in S3. Editing them with an AI model is risky: it can rewrite unrelated sections, drop tags, or corrupt the file with no way back.
+
+Across all three, the model cannot be the only reviewer. The system needs validation, deterministic fallbacks, backup and rollback, and cached retrieval.
+
+## What I built
+
+I contributed to three related services over roughly a year and a half.
+
+### 1. Text-to-visual and graph generation
+
+A FastAPI service with specialised agent roles for graph extraction, description, question generation, chart specification, formatting, parsing, semantic validation, URL extraction, and final validation. It supports several output extensions:
+
+- network and relation graphs with entity, relation, and custom-relation handling
+- charts with typed specifications
+- framework diagrams
+- infographics
+- document conversion extensions
+
+The service combines Redis caching with Qdrant-based dynamic search, uploads rendered assets to S3, logs runs through Elasticsearch, and includes tests for custom relations and description agents. Validation agents inspect generated structures against the source before they are returned.
+
+### 2. Event report visualisation
+
+A FastAPI service that produces visual reports from event and document inputs across several report families. It includes:
+
+- report-specific agents for summarisation and narrative generation
+- country impact mapping from event data, with colour, risk level, and position helpers
+- HTML report templates with interactive map info boxes and carousel-style navigation
+- PDF, DOCX, and PPTX export paths, including paginated templates and map-tile layouts
+- Elasticsearch integration for event data, an event database service, a fusion gateway, and a location API
+- document extraction from fetched PDFs, including automatic file-type detection
+- a TTL cache and request middleware around external calls
+
+My later work focused on report layout and map behaviour: Mapbox basemap migration, Leaflet-based PDF maps, World country markers and connection lines, marker jitter to expose overlapping locations, `fitBounds` auto-zoom, a geo-economy report with dedicated queries and a Mapbox map, graceful empty-data messages, auto-generated report IDs, and model routing through OpenRouter.
+
+### 3. HTML editor service
+
+A FastAPI/MCP service for editing S3-hosted HTML infographics and Reveal.js presentations:
+
+- endpoints for infographic editing, template-based infographic editing, and presentation editing
+- a file-discovery agent that locates the relevant HTML and assets in a session's S3 tree
+- multi-file edits through a string-replacement tool rather than full file regeneration
+- automatic backup of originals and rollback support
+- HTML validation and change tracking before upload
+- AI-generated filenames and S3 URL generation with download-safe path handling
+- Kafka logging for edit actions
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Services | Python 3.12, FastAPI, Pydantic | REST and MCP endpoints for generation and editing |
+| Agents | LLM agents, OpenRouter | Extraction, graph construction, charting, narrative, validation |
+| Retrieval and state | Qdrant, Redis, Elasticsearch | Semantic search, caching, run logging and event data |
+| Visualisation | Mapbox GL JS, Leaflet, GeoJSON, ECharts/Plotly, Reveal.js | Maps, charts, decks, infographics |
+| Storage | S3 | Source HTML, generated assets, reports and backups |
+| Export | PDF converter, DOCX and PPTX generators | Downloadable report artifacts |
+| Integration | MCP, Kafka | Editor tool exposure and audit events |
+| Delivery | Docker | Isolated service deployment |
+
+## Architecture
+
+```text
+                    ┌───────────────────────────┐
+ Source text ──────►│  Graph & visual service   │──► network graph / chart /
+                    │  extract → validate → S3  │    framework / infographic
+                    └────────────┬──────────────┘
+                                 │ cache / search / logs
+ Event + document ──►┌───────────▼───────────────┐
+ feeds               │  Report visualisation      │──► HTML / PDF / PPTX / DOCX
+                    │  query → summarise → map   │
+                    └────────────┬──────────────┘
+                                 │ S3 HTML artifacts
+ AI assistant ─────►┌───────────▼───────────────┐
+ (MCP)               │  HTML editor service      │──► backup → edit → validate
+                    │  discover → edit → check  │    → upload / rollback
+                    └───────────────────────────┘
+```
+
+The services stay separate because their runtimes differ — extraction pipelines are agent-heavy, report generation is data and template heavy, and the editor is deliberately file-scoped — but they share the same S3 artifact conventions and validation-first approach.
+
+## Performance and reliability
+
+- **Validation before delivery.** Graph and visual outputs pass through parser and validator agents; the HTML editor validates structure after edits and keeps a backup of the original file for rollback.
+- **Deterministic edits where possible.** The editor prefers targeted string replacement with explicit file discovery over asking a model to regenerate an entire document, reducing accidental changes.
+- **Cache and middleware.** The event report service caches external fetches with TTLs and wraps requests in middleware for consistent logging and error handling.
+- **Map legibility fixes.** Overlapping markers are jittered so hidden pins remain visible; report maps use `fitBounds` to frame the relevant region; info boxes are grouped and made navigable instead of overflowing.
+- **Graceful empty states.** When a data source returns no events, the report renders an unavailable notice instead of failing the whole generation.
+- **Safe file paths.** S3 URL parsing and download handling were hardened so generated links resolve correctly across environments.
+
+## The hard parts
+
+**Making maps tell the truth without clutter.** A report map often needs dozens of country markers, connection lines, risk colours, and per-country info boxes on one page. Small layout issues — overlapping pins, off-screen markers, boxes covering each other — make a correct dataset unreadable. Most of the later work was spent on those presentation details and on graceful behaviour when a query returns nothing.
+
+**Editing HTML as a structured artifact.** An LLM editing raw HTML can easily alter a stylesheet, drop a closing tag, or rewrite a section the user did not mention. Smart file discovery narrows the target, targeted replacements limit the diff, and backups plus validation turn a bad edit into a recoverable one.
+
+**Keeping extraction and validation in sync.** The graph service uses separate agents for extraction, question generation, parsing, and validation. When a prompt or schema changes, the validators must change with it; otherwise good graphs get rejected or malformed ones slip through. Treating each agent role as a small, testable stage helped.
+
+**Heterogeneous report families.** Each report family has its own data shape, narrative style, and template. A shared service with report-specific agents and services avoided duplicating infrastructure while still letting each report own its mapping and output rules.
+
+## What I took away
+
+Visualisation work is mostly about trust. A chart or map is only useful if the person presenting it can defend where the numbers came from and fix a bad artifact without starting over. The recurring pattern across all three services was the same: constrain what the model generates, validate it in code, keep the source artifact recoverable, and spend the remaining effort on legibility. That is what turns a generated image into a report someone will actually send.

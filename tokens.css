@@ -1,74 +1,144 @@
-/* Hallmark · genre: editorial · macrostructure: Long Document · theme: custom-warm-paper
- * design-system: design.md · designed-as-app
- * pre-emit critique: P5 H5 E5 S5 R5 V4
+/* Milar design system, adapted for the Daffa Albari field notebook.
+ * Base palette / type pairing / pill controls / tilt scale come from Milar
+ * (blue #2035FF, paper, ink, muted, frame; heavy sans + editorial italic serif).
+ * Portfolio adaptations: fluid type scale, readable long-form sizes, derived
+ * surfaces, a dark-ink Night Mode, and journal-friendly touch/focus states.
  */
 
 :root {
-  /* ──── Colour · light paper (default) ─────────────────────────────── */
-  --color-paper:        oklch(98.0% 0.005 80);
-  --color-paper-2:      oklch(95.5% 0.008 80);
-  --color-paper-3:      oklch(92.0% 0.010 80);
+  /* ──── Milar base palette ─────────────────────────────────────────── */
+  --palette-blue:  #2035FF;
+  --palette-paper: #FFFFFF;
+  --palette-ink:   #000000;
+  --palette-muted: #68686A;
+  --palette-frame: #7E7B8C;
 
-  --color-ink:          oklch(20.0% 0.010 50);
-  --color-ink-2:        oklch(40.0% 0.010 50);
-  --color-ink-3:        oklch(58.0% 0.010 50);
+  /* ──── Milar semantic colors ──────────────────────────────────────── */
+  --color-canvas:    var(--palette-paper);
+  --color-feature:   var(--palette-blue);
+  --color-accent:    var(--palette-blue);
+  --color-text:      var(--palette-ink);
+  --color-secondary: var(--palette-muted);
+  --color-inverse:   var(--palette-paper);
 
-  --color-rule:         oklch(85.0% 0.008 80);
-  --color-rule-strong:  oklch(70.0% 0.010 50);
+  /* ──── Portfolio aliases (derived only from the palette above) ────── */
+  --color-paper:        var(--color-canvas);
+  --color-paper-2:      #F5F5F8;
+  --color-paper-3:      #EAE9F0;
+  --color-ink:          var(--color-text);
+  --color-ink-2:        #2B2B32;
+  --color-ink-3:        var(--color-secondary);
+  --color-rule:         #D9D8E2;
+  --color-rule-soft:    #ECEBF2;
+  --color-rule-strong:  var(--palette-frame);
+  --color-accent-ink:   var(--color-inverse);
+  --color-accent-soft:  #E4E7FF;
+  --color-tape:         #D9DDFF;
+  --color-focus:        var(--color-accent);
 
-  --color-accent:       oklch(48.0% 0.150 25);
-  --color-accent-ink:   oklch(98.0% 0.005 80);
-  --color-accent-soft:  oklch(95.0% 0.020 25);
+  /* ──── Milar spacing scale ────────────────────────────────────────── */
+  --space-s4:  4px;
+  --space-s8:  8px;
+  --space-s12: 12px;
+  --space-s16: 16px;
+  --space-s24: 24px;
+  --space-s32: 32px;
+  --space-s40: 40px;
+  --space-s52: 52px;
+  --space-s60: 60px;
+  --space-s68: 68px;
+  --space-s72: 72px;
 
-  --color-focus:        oklch(48.0% 0.150 25);
+  /* Named portfolio spacing (mapped onto Milar's 4-point steps) */
+  --space-3xs: 0.25rem;   /* s4 */
+  --space-2xs: 0.5rem;    /* s8 */
+  --space-xs:  0.75rem;   /* s12 */
+  --space-sm:  1rem;      /* s16 */
+  --space-md:  1.5rem;    /* s24 */
+  --space-lg:  2rem;      /* s32 */
+  --space-xl:  3.25rem;   /* s52 */
+  --space-2xl: 4.5rem;    /* s72 */
+  --space-3xl: 7rem;
+  --space-4xl: 10rem;
 
-  /* ──── Type · stacks ──────────────────────────────────────────────── */
-  /* Caraque / GT America Mono were never present in the repo. Substituted
-   * with Fraunces (warm editorial serif) and IBM Plex Mono, self-hosted
-   * via next/font/google in layout.tsx — no runtime Google CDN requests. */
-  --font-display: var(--font-fraunces), Georgia, 'Times New Roman', serif;
-  --font-body:    var(--font-fraunces), Georgia, 'Times New Roman', serif;
-  --font-mono:    var(--font-plex-mono), ui-monospace, 'SF Mono', Menlo, monospace;
+  /* ──── Milar layout ───────────────────────────────────────────────── */
+  --layout-width: 987px;
+  --layout-gutter: var(--space-s60);
+  --layout-section: 589px;
+  --layout-header: 80px;
+  --layout-sectionInset: var(--space-s72);
+  --layout-portraitWidth: 510px;
+  --stroke-thin: 1px;
 
-  /* ──── Type · scale (clamped, fluid) ──────────────────────────────── */
-  --text-xs:        0.75rem;     /* 12px · captions, year columns */
-  --text-sm:        0.875rem;    /* 14px · metadata, eyebrows */
-  --text-base:      1.0625rem;   /* 17px · body */
-  --text-lg:        1.25rem;     /* 20px · lede / standfirst */
-  --text-xl:        1.5rem;      /* 24px · small headings */
-  --text-2xl:       2rem;        /* 32px · chapter labels */
-  --text-3xl:       2.75rem;     /* 44px · section heads */
-  --text-display-s: clamp(2.5rem, 5vw, 4rem);
-  --text-display:   clamp(3.25rem, 8vw, 6.5rem);
-  --text-display-l: clamp(4rem, 11vw, 9rem);
+  --measure-narrow: 32rem;
+  --measure-prose:  40rem;
+  --measure-page:   var(--layout-width);
+  --measure-wide:   82rem;
 
-  --tracking-tight:   -0.025em;
-  --tracking-normal:   0;
-  --tracking-wide:     0.08em;     /* mono eyebrows */
-  --leading-display:   1.05;
-  --leading-tight:     1.2;
-  --leading-body:      1.65;
-  --leading-prose:     1.75;
+  /* ──── Type · Milar pairing ───────────────────────────────────────── */
+  --font-sans:      var(--font-inter), Arial, Helvetica, sans-serif;
+  --font-editorial: var(--font-bodoni), "Bodoni MT", "Times New Roman", serif;
+  --font-tag:       var(--font-bodoni), "Times New Roman", serif;
+  --font-display:   var(--font-sans);
+  --font-body:      var(--font-sans);
+  --font-mono:      var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-hand:      var(--font-editorial);
 
-  /* ──── Space · 4-point named scale ────────────────────────────────── */
-  --space-3xs:  0.25rem;   /*   4px */
-  --space-2xs:  0.5rem;    /*   8px */
-  --space-xs:   0.75rem;   /*  12px */
-  --space-sm:   1rem;      /*  16px */
-  --space-md:   1.5rem;    /*  24px */
-  --space-lg:   2rem;      /*  32px */
-  --space-xl:   3rem;      /*  48px */
-  --space-2xl:  4.5rem;    /*  72px */
-  --space-3xl:  7rem;      /* 112px · section break */
-  --space-4xl:  10rem;     /* 160px · chapter break */
+  /* Milar type roles (fluid for the web) */
+  --type-hero-family: var(--font-sans);
+  --type-hero-weight: 900;
+  --type-hero-leading: 0.92;
+  --type-hero-tracking: -0.045em;
+  --type-editorial-family: var(--font-editorial);
+  --type-editorial-style: italic;
+  --type-label-weight: 700;
+  --type-action-size: 0.875rem;
+  --type-action-weight: 700;
 
-  /* ──── Measure ────────────────────────────────────────────────────── */
-  --measure-narrow: 32rem;   /* lede, blockquotes */
-  --measure-prose:  38rem;   /* body prose, 60–65ch */
-  --measure-page:   72rem;   /* whole document outer */
-  --measure-wide:   84rem;   /* projects gallery */
+  /* ──── Portfolio type scale ───────────────────────────────────────── */
+  --text-xs:        0.75rem;
+  --text-sm:        0.875rem;
+  --text-base:      1.0625rem;
+  --text-lg:        1.25rem;
+  --text-xl:        1.5rem;
+  --text-2xl:       2rem;
+  --text-3xl:       clamp(2.4rem, 5.4vw, 4rem);
+  --text-display-s: clamp(2.4rem, 5.8vw, 4.4rem);
+  --text-display:   clamp(3rem, 7.2vw, 6rem);
+  --text-display-l: clamp(4rem, 11vw, 8.5rem);
 
-  /* ──── Rules ──────────────────────────────────────────────────────── */
+  --tracking-tight:  -0.045em;
+  --tracking-normal: 0;
+  --tracking-wide:   0.08em;
+  --leading-display: 0.93;
+  --leading-tight:   1.04;
+  --leading-body:    1.66;
+  --leading-prose:   1.72;
+
+  /* ──── Milar controls + tilt ──────────────────────────────────────── */
+  --radius-pill: 9999px;
+  --control-primary-height: var(--space-s52);
+  --control-primary-background: var(--color-accent);
+  --control-primary-text: var(--color-accent-ink);
+  --control-primary-radius: var(--radius-pill);
+  --control-secondary-height: var(--space-s40);
+  --control-secondary-background: var(--color-canvas);
+  --control-secondary-text: var(--color-ink);
+  --control-secondary-radius: var(--radius-pill);
+  --control-mode-height: 30px;
+  --control-mode-border: var(--stroke-thin);
+  --control-tag-padding: var(--space-s40);
+  --tilt-left: -15deg;
+  --tilt-slight: -4deg;
+  --tilt-right: 18deg;
+
+  /* ──── Radii ──────────────────────────────────────────────────────── */
+  --radius-input:    10px;
+  --radius-card:     18px;
+  --radius-sketch:   18px;
+  --radius-sketch-2: 24px;
+
+  /* ──── Rules (1px thin strokes) ───────────────────────────────────── */
   --rule-hairline: 1px solid var(--color-rule);
   --rule-strong:   1px solid var(--color-rule-strong);
   --rule-ink:      1px solid var(--color-ink);
@@ -79,56 +149,57 @@
   --ease-in:     cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --dur-short: 180ms;
-  --dur-base:  280ms;
-  --dur-long:  480ms;
+  --dur-short: 200ms;
+  --dur-base:  320ms;
+  --dur-long:  640ms;
 
-  /* ──── Radii (sparing — editorial is mostly square) ───────────────── */
-  --radius-pill:  9999px;
-  --radius-input: 4px;
-  --radius-card:  6px;
-
-  /* ──── Nav chrome ─────────────────────────────────────────────────── */
-  --nav-height: 64px;
+  /* ──── Chrome ─────────────────────────────────────────────────────── */
+  --nav-height: var(--layout-header);
 }
 
-/* ──── Dark · warm coffee-paper ─────────────────────────────────────── */
+/* ──── Night mode · dark ink page with electric blue accents ─────────── */
 [data-theme="dark"] {
-  --color-paper:        oklch(15.0% 0.005 50);
-  --color-paper-2:      oklch(19.0% 0.005 50);
-  --color-paper-3:      oklch(24.0% 0.005 50);
-
-  --color-ink:          oklch(92.0% 0.005 80);
-  --color-ink-2:        oklch(75.0% 0.008 60);
-  --color-ink-3:        oklch(58.0% 0.010 50);
-
-  --color-rule:         oklch(28.0% 0.008 50);
-  --color-rule-strong:  oklch(40.0% 0.010 50);
-
-  --color-accent:       oklch(72.0% 0.180 25);
-  --color-accent-ink:   oklch(15.0% 0.005 50);
-  --color-accent-soft:  oklch(28.0% 0.040 25);
-
-  --color-focus:        oklch(72.0% 0.180 25);
+  --color-canvas:    #0B0E1A;
+  --color-paper:     #0B0E1A;
+  --color-paper-2:   #121628;
+  --color-paper-3:   #1B2038;
+  --color-ink:       #F7F7FA;
+  --color-text:      #F7F7FA;
+  --color-ink-2:     #D2D2DE;
+  --color-ink-3:     #A0A0B5;
+  --color-secondary: #A0A0B5;
+  --color-rule:      #2A2F4A;
+  --color-rule-soft: #1B2038;
+  --color-rule-strong: #5D6280;
+  --color-accent:    #8E9BFF;
+  --color-accent-ink: #0B0E1A;
+  --color-accent-soft: #1D2550;
+  --color-feature:   #2035FF;
+  --color-inverse:   #FFFFFF;
+  --color-tape:      #2D355C;
+  --color-focus:     #8E9BFF;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-paper:        oklch(15.0% 0.005 50);
-    --color-paper-2:      oklch(19.0% 0.005 50);
-    --color-paper-3:      oklch(24.0% 0.005 50);
-
-    --color-ink:          oklch(92.0% 0.005 80);
-    --color-ink-2:        oklch(75.0% 0.008 60);
-    --color-ink-3:        oklch(58.0% 0.010 50);
-
-    --color-rule:         oklch(28.0% 0.008 50);
-    --color-rule-strong:  oklch(40.0% 0.010 50);
-
-    --color-accent:       oklch(72.0% 0.180 25);
-    --color-accent-ink:   oklch(15.0% 0.005 50);
-    --color-accent-soft:  oklch(28.0% 0.040 25);
-
-    --color-focus:        oklch(72.0% 0.180 25);
+    --color-canvas:    #0B0E1A;
+    --color-paper:     #0B0E1A;
+    --color-paper-2:   #121628;
+    --color-paper-3:   #1B2038;
+    --color-ink:       #F7F7FA;
+    --color-text:      #F7F7FA;
+    --color-ink-2:     #D2D2DE;
+    --color-ink-3:     #A0A0B5;
+    --color-secondary: #A0A0B5;
+    --color-rule:      #2A2F4A;
+    --color-rule-soft: #1B2038;
+    --color-rule-strong: #5D6280;
+    --color-accent:    #8E9BFF;
+    --color-accent-ink: #0B0E1A;
+    --color-accent-soft: #1D2550;
+    --color-feature:   #2035FF;
+    --color-inverse:   #FFFFFF;
+    --color-tape:      #2D355C;
+    --color-focus:     #8E9BFF;
   }
 }

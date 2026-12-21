@@ -1,0 +1,128 @@
+---
+title: Field Monitoring Mobile App
+kind: product
+year: "2025"
+company: PT. Indonesia Indicator
+category: Mobile / Field Operations
+featured: false
+order: 16
+description: >-
+  An Expo React Native field-monitoring app with a map-first workflow, person and
+  alert views, and configurable Android release builds — contributed to Android
+  build engineering and Maps configuration.
+lede: >-
+  Field teams need more than a spreadsheet: a map of people and alerts, built
+  for a phone that might be offline, on an Android build that can actually ship.
+  I contributed to the Android release configuration and map wiring of the field
+  monitoring app.
+role: Mobile Engineer · Release & Maps Contributor
+timeline: Dec 2025
+team: Mobile engineering team
+stack:
+  - React Native 0.81
+  - Expo 54
+  - Expo Router 6
+  - TypeScript
+  - NativeWind 4
+  - TanStack React Query
+  - Google Maps
+  - EAS Build
+  - Android Gradle
+metrics:
+  - figure: "Android"
+    label: Release-ready native build configuration with generated launcher, splash, and adaptive icon assets
+    accent: true
+  - figure: "3"
+    label: Build profiles wired for development, staging, and production
+    accent: false
+  - figure: "1"
+    label: Environment-driven Google Maps key configuration instead of hard-coded credentials
+    accent: false
+  - figure: "4"
+    label: Core field surfaces — map, people, alerts, and profile
+    accent: false
+achievements: []
+links: {}
+---
+A field-monitoring app succeeds or fails on the ground: can a field worker open a map, see the people and alerts assigned to them, and keep working when the network is uneven? Before that can happen, the app has to ship as a reliable mobile build.
+
+I contributed to the Android release setup and map configuration for the field monitoring product.
+
+## The problem
+
+The product is an Expo React Native application for field teams. It has four primary surfaces:
+
+- **Map** for seeing people, locations, and alerts geographically
+- **People** for browsing assigned individuals and their details
+- **Alerts** for urgent signals needing attention
+- **Profile** for account and device settings
+
+The app had a functional Expo codebase, but shipping it required resolving concrete mobile-engineering issues:
+
+- **No complete Android native project.** Expo prebuild output, Gradle configuration, manifest entries, permissions, launcher icons, and splash assets were missing or incomplete.
+- **Map credentials were embedded in the wrong place.** The Google Maps API key needed to flow from environment configuration rather than living as a literal in tracked files.
+- **Build variants were not separated.** Development, staging, and production builds need distinct configuration without editing source between releases.
+- **Map behaviour needed a fix.** The map component required an update to render reliably with the app's environment and native configuration.
+
+My contribution sat at that release boundary rather than in the core domain features built by the rest of the team.
+
+## What I built
+
+1. **Android native project configuration.** Added and configured the generated Android application module, package metadata in the Kotlin entry application, manifest permissions and app declaration, Gradle configuration, wrapper files, and build settings.
+2. **Launcher and splash assets.** Generated and wired the full Android density set: adaptive launcher icons (foreground/background layers), round icons, splash logos, and favicon assets, plus the app icon and splash image resources used by Expo configuration.
+3. **Environment-based Maps configuration.** Moved the Google Maps API key into environment variables and wired it through Expo app config, the Android manifest, and the native project, with `.env.example` documenting the expected key and `.gitignore` protecting local env files.
+4. **Map component fix.** Updated the shared `MapView` component to align with the configured Maps setup so the field map rendered consistently in the native build.
+5. **Build profile wiring.** Verified the Expo/EAS build profiles and scripts for development, staging, and production, including platform-specific local builds and prebuild flow so native Android output can be regenerated reliably.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Framework | Expo 54, React Native 0.81, Expo Router 6 | Cross-platform app runtime, file-based routing, native modules |
+| Language and UI | TypeScript, NativeWind 4, Lucide icons | Typed screens and consistent styling |
+| Data | TanStack React Query, service layer with mock API default | Server state, caching, offline-friendly defaults |
+| Device | Expo Location, Notifications, Camera, Secure Store, AsyncStorage | Field location, alerts, attachments, local persistence |
+| Maps | Google Maps via configured API key | Geographic view for people and alerts |
+| Build | EAS Build profiles, Android Gradle | Development, staging, and production Android artifacts |
+| Backend fixture | `server/db.json` mock API | Local development without a live backend |
+
+## Architecture
+
+```text
+Expo Router app
+  (auth) → (tabs)
+              ├── map        ──► Google Maps (env key)
+              ├── persons    ──► API / mock service
+              ├── alerts     ──► API / mock service
+              └── profile    ──► auth, device, tracker services
+        │
+        ├── stores / React Query cache
+        ├── AsyncStorage + Secure Store
+        └── Expo native modules (location, notifications, camera)
+
+Build pipeline
+  app.config.js ── env Maps key ──► Expo prebuild ──► Android Gradle
+  EAS profiles: development · staging · production ──► APK / AAB
+```
+
+Domain services and stores were already established by the app team; my work made the native shell, assets, map configuration, and environment setup consistent across build targets.
+
+## Performance and reliability
+
+- **No secret in source.** The Maps API key is read from the environment during config and injected into the native manifest, so local keys are not committed with the repository.
+- **Regenerable native project.** The Android output matches Expo's prebuild format and can be recreated from config rather than hand-edited opaque files.
+- **Correct asset density.** Splash and adaptive icons cover the standard Android density buckets, avoiding blurry or missing launcher assets on common devices.
+- **Separated environments.** Build scripts and profiles distinguish staging from production, reducing the chance of shipping a debug configuration or test endpoint.
+- **Offline-friendly app defaults.** The app's service layer can run against a mock API by default, and React Query plus AsyncStorage keep screens responsive when connectivity is uneven.
+
+## The hard parts
+
+**Making native config match Expo config.** The Maps key, package name, launcher assets, and manifest permissions exist in several places: Expo config, Android manifest, Gradle resources, and build environment. Changing one without the others produces a build that compiles but lacks the map or shows a wrong icon. I treated the generated Android project as derived output driven by `app.config.js` and environment variables, then kept the generated files consistent.
+
+**Environment variables in native builds.** JavaScript code can read `process.env` easily; the native Android manifest cannot. Wiring the key through Expo config and prebuild so it lands in the manifest at build time required checking both the JS and native paths.
+
+**Working within another team's app.** My commits were focused on release setup and map configuration, not a rewrite. I followed the existing folder structure, service layer, and component patterns so the changes blended in and did not conflict with ongoing feature work.
+
+## What I took away
+
+Shipping a mobile app is a separate discipline from building screens. Icons, manifests, environment injection, and build profiles are the unglamorous pieces that decide whether a demo becomes an installable app. Contributing that release foundation to a field-monitoring product taught me how much of mobile reliability lives in configuration and how important it is to make native output reproducible rather than hand-maintained.

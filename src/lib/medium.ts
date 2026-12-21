@@ -61,22 +61,28 @@ export async function getMediumPosts(limit: number = 6): Promise<MediumPost[]> {
       throw new Error("Medium feed status not ok");
     }
 
-    return data.items.slice(0, limit).map((item) => ({
-      ...item,
-      slug: generateSlug(item.title),
-      // Store full content for blog detail page. Medium almost always
-      // front-loads the same cover photo we already show as the hero
-      // image above the article, so strip it to avoid showing it twice.
-      content: stripLeadingImage(item.description),
-      // Clean up the description (remove HTML tags for excerpt)
-      description: item.description
-        .replace(/<[^>]*>/g, "")
-        .replace(/&nbsp;/g, " ")
-        .trim()
-        .slice(0, 200) + "...",
-      // Extract first image from content if thumbnail is empty
-      thumbnail: item.thumbnail || extractFirstImage(item.description) || "",
-    }));
+    return data.items.slice(0, limit).map((item) => {
+      // Medium's RSS feed usually has no thumbnail, so the first image in
+      // the post becomes the cover plate. Strip that same image from the
+      // body wherever it sits (sometimes after an italic intro paragraph)
+      // so the cover isn't shown twice.
+      const coverImage =
+        item.thumbnail || extractFirstImage(item.description) || "";
+
+      return {
+        ...item,
+        slug: generateSlug(item.title),
+        // Store full content for blog detail page.
+        content: stripCoverImage(item.description, coverImage),
+        // Clean up the description (remove HTML tags for excerpt)
+        description: item.description
+          .replace(/<[^>]*>/g, "")
+          .replace(/&nbsp;/g, " ")
+          .trim()
+          .slice(0, 200) + "...",
+        thumbnail: coverImage,
+      };
+    });
   } catch (error) {
     console.error("Error fetching Medium posts:", error);
     return [];
@@ -94,10 +100,26 @@ function extractFirstImage(html: string): string | null {
   return imgMatch ? imgMatch[1] : null;
 }
 
-// Removes a leading <img> (optionally wrapped in <figure>) so the cover
-// photo isn't repeated right below the hero image that already shows it.
-function stripLeadingImage(html: string): string {
-  return html.replace(/^\s*(?:<figure[^>]*>\s*)?<img[^>]*>(?:\s*<\/figure>)?/i, "");
+// Removes the image used as the article cover from the body HTML so it
+// isn't repeated below the hero image. Handles both standalone <img> and
+// <figure> blocks, wherever the cover appears in the opening content.
+function stripCoverImage(html: string, coverUrl: string): string {
+  if (!coverUrl) return html;
+  const escaped = coverUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const imgPattern = new RegExp(
+    `<img\\b[^>]*\\bsrc=["']${escaped}["'][^>]*>`,
+    "i"
+  );
+
+  const figurePattern = /<figure\b[^>]*>[\s\S]*?<\/figure>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = figurePattern.exec(html))) {
+    if (imgPattern.test(match[0])) {
+      return html.slice(0, match.index) + html.slice(match.index + match[0].length);
+    }
+  }
+
+  return html.replace(imgPattern, "");
 }
 
 export function calculateReadTime(content: string): string {

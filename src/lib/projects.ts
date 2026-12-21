@@ -19,6 +19,7 @@ export interface ProjectLinks {
   live: string | null;
   github: string | null;
   video: string | null;
+  videoTitle: string | null;
   paper: string | null;
 }
 
@@ -97,6 +98,7 @@ function normalize(slug: string, entry: NonNullable<ProjectEntry>): ProjectMeta 
       live: entry.links.live,
       github: entry.links.github,
       video: entry.links.video,
+      videoTitle: entry.links.videoTitle ?? null,
       paper: entry.links.paper,
     },
   };

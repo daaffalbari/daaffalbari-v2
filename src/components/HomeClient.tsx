@@ -1,15 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Navigation } from "@/components/Navigation";
+import { useEffect, useState } from "react";
 import { CommandPalette } from "@/components/CommandPalette";
-import { Footer } from "@/components/Footer";
-import { SmoothScroll } from "@/components/SmoothScroll";
 import { Chatbot } from "@/components/Chatbot";
 import {
   Hero,
   About,
-  Experience,
+  JournalTimeline,
   Projects,
   Achievements,
   Blog,
@@ -28,9 +25,14 @@ export function HomeClient({
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
 
+  useEffect(() => {
+    const openPalette = () => setIsCommandPaletteOpen(true);
+    window.addEventListener("open-command-palette", openPalette);
+    return () => window.removeEventListener("open-command-palette", openPalette);
+  }, []);
+
   return (
-    <SmoothScroll>
-      <Navigation onOpenCommandPalette={() => setIsCommandPaletteOpen(true)} />
+    <>
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
@@ -39,16 +41,14 @@ export function HomeClient({
       <main>
         <Hero onOpenChat={() => setIsChatOpen(true)} />
         <About />
-        <Experience />
+        <JournalTimeline projects={projects} />
         <Projects projects={projects} />
         <Achievements />
         <Blog cmsPosts={cmsPosts} />
         <Contact />
       </main>
 
-      <Footer />
-
       <Chatbot externalOpen={isChatOpen} onExternalOpenChange={setIsChatOpen} />
-    </SmoothScroll>
+    </>
   );
 }

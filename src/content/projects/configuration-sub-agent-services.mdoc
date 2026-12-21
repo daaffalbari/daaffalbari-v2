@@ -1,0 +1,148 @@
+---
+title: Configuration & Sub-Agent Services
+kind: product
+year: "2025 — 2026"
+company: PT. Indonesia Indicator
+category: Platform Services
+featured: false
+order: 14
+description: >-
+  Platform-level services that centralise client, tool, skill, database, and API
+  endpoint configuration — plus specialised canvas and social-media sub-agents
+  sharing Kafka, Qdrant, Redis, and S3 integrations.
+lede: >-
+  As the agent platform grew into many clients and products, configuration
+  became the hidden dependency: which tools does this client get, where does a
+  skill live, which database does it query? I worked on the service that owns
+  that registry and on the sub-agent services that reuse the same platform
+  plumbing.
+role: AI Engineer · Backend Engineer
+timeline: Apr 2025 — Mar 2026
+team: Agent platform team
+stack:
+  - Python 3.12
+  - FastAPI
+  - Pydantic
+  - Agno
+  - MCP
+  - SQLite
+  - S3
+  - Redis
+  - Kafka
+  - Qdrant
+  - Docker
+  - pytest
+metrics:
+  - figure: "5"
+    label: Configuration collections managed from one service — clients, tools, skills, databases, and API endpoints
+    accent: true
+  - figure: "2"
+    label: Configuration API versions with a migration path from the original document layout to the per-client model
+    accent: false
+  - figure: "2"
+    label: Specialised sub-agents — canvas editing and social-media analysis — sharing one integration base
+    accent: false
+  - figure: "TTL"
+    label: Cached configuration reads with explicit invalidation on writes
+    accent: false
+achievements: []
+links: {}
+---
+An agent platform is only as coherent as its configuration. When every service keeps its own list of clients, tools, skills, and database connections, adding a capability becomes a scavenger hunt and a typo becomes a production incident.
+
+I worked on the central configuration service and the specialised sub-agent layer that made platform capabilities reusable across products.
+
+## The problem
+
+The platform needed a single source of truth for how assistants are assembled, plus a place for narrow agent services to run with shared infrastructure.
+
+- **Many configurable objects.** Clients, tools, skills, databases, and API endpoints each have their own fields and validation rules, but all are looked up during a conversation.
+- **Per-client tool scoping.** A client should only receive tools relevant to it. Filters by tool type and explicit client-specific mappings need to be computed consistently, not hand-maintained in each service.
+- **Skills are files, not rows.** Skill management needed to store, retrieve, and update skill packages in object storage while keeping metadata queryable.
+- **Read-heavy workload.** Configuration is fetched on nearly every turn, while writes are rare. Naive database lookups add latency to every agent call.
+- **Schema evolution.** The original configuration layout stored nested documents; the platform later moved to a more explicit per-client/collection model. Existing deployments needed a migration rather than a flag day.
+- **Shared sub-agent infrastructure.** Smaller agents — canvas editing, social-media analysis — needed the same Kafka, Qdrant, Redis, and S3 clients without reimplementing connection handling and logging each time.
+
+## What I built
+
+I worked on both the configuration service and the sub-agent service that consumes platform integrations.
+
+### Configuration service
+
+1. **Collection CRUD API.** FastAPI routes manage clients, tools, skills, databases, and API endpoints with list, detail, lookup-by-name/id, create, update, delete, and selected-config operations. Responses use a consistent wrapper so the frontend and agent services parse results uniformly.
+2. **Per-client configuration resolution.** V1 and V2 endpoints resolve the effective configuration for a client, including system prompts and extra fields. I fixed client fields to allow system prompts and additional properties, and added per-client tool filtering so a caller receives only the tools allowed for that client.
+3. **Tool mapping preview.** An endpoint lets an operator preview how a tool configuration maps during resolution, making configuration mistakes visible before a run.
+4. **Skills and S3 integration.** Skill management endpoints store skill packages and metadata, upload generated content to S3, and retrieve skills per client. I added the AWS configuration settings and updated routes to support the new storage flow.
+5. **Migration from v1 to v2.** A migration script converts existing configuration documents into the new collection layout, including extracting system prompts and preserving client-specific fields, so existing platform clients keep working after the schema change.
+6. **Auth and middleware.** Token-based authentication protects configuration routes; middleware applies request handling consistently across the service.
+7. **TTL response cache.** Read responses are cached in memory with a time-to-live and invalidated on mutations. This removed repeated database work from the hot path without allowing stale configuration to persist after an update.
+8. **Tools database.** SQLite storage for tool definitions was kept across v1 and v2, with helpers for retrieving tools by client and filtering by type.
+
+### Sub-agent service
+
+9. **Shared agent base.** A `BaseAgent` class wraps agent configuration, tool registration, MCP integration, and logging so each specialised agent only implements its domain behaviour.
+10. **Canvas editor agent.** A sub-agent with MCP tools for editing canvas content, designed to plug into the platform's visual authoring surfaces.
+11. **Social-media analysis agent.** A domain sub-agent for social-media analysis, using the same base configuration and tool plumbing.
+12. **Singleton platform integrations.** Kafka, Qdrant, Redis, and S3 service wrappers use a singleton pattern so each process holds one configured client per dependency. A shared MCP integration base and typed tool base keep tools consistent.
+13. **AgentOS application and logging.** An AgentOS entrypoint exposes the sub-agents behind a standard service interface, with a custom rich-formatted logger that includes dynamic dates and consistent context.
+14. **Platform config alignment.** The sub-agent configuration reads the platform's help/config endpoints, keeping its client settings aligned with the central registry rather than duplicating them.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Config API | Python 3.12, FastAPI, Pydantic | Global/per-client configuration, CRUD, validation, response wrapper |
+| Data | SQLite (v1/v2), S3 | Tool/config metadata and skill package storage |
+| Auth and caching | Token middleware, in-memory TTL cache | Route protection and fast repeated reads |
+| Sub-agents | Agno, AgentOS, MCP | Canvas editing and social-media analysis agents |
+| Shared clients | Kafka, Qdrant, Redis, S3 | Event publishing, vector retrieval, caching, file storage |
+| Migration | Python sync script | v1 nested documents → v2 per-client collections |
+| Delivery | Docker | Service deployment and shared environment |
+
+## Architecture
+
+```text
+Admin UI / platform services
+        │
+        ▼
+Configuration service (FastAPI)
+  auth middleware · TTL cache
+  ├── clients        ├── tools
+  ├── skills ──► S3
+  ├── databases      ├── API endpoints
+  └── v1/v2 resolution + tool mapping preview
+        │
+        ├──► agent services fetch effective config per client
+        │
+        └──► v1 → v2 migration script
+
+Sub-agent service
+  BaseAgent ──► CanvasEditorAgent
+           └──► SocialMediaAnalysisAgent
+                 │
+     MCP tools · AgentOS app
+     Kafka · Qdrant · Redis · S3 (singletons)
+```
+
+## Performance and reliability
+
+- **Cache with invalidation.** Configuration reads dominate traffic; a TTL cache plus mutation-based invalidation keeps the hot path fast while ensuring writes are visible immediately.
+- **Consistent responses.** A response wrapper gives every route a predictable shape, simplifying client handling of success and errors.
+- **Migration instead of breakage.** The v1-to-v2 sync script extracts prompts and extra fields and preserves client-specific tool mappings, allowing existing clients to move to the new model without losing configuration.
+- **Filtered tool access.** Tool type and client filters are applied server-side, so a client cannot accidentally receive another client's tools through the list endpoint.
+- **Shared connection lifecycles.** Singleton Kafka, Qdrant, Redis, and S3 clients prevent connection storms when a process handles many agent runs.
+- **Typed tool surfaces.** Base tool and MCP integration classes make tool signatures and descriptions consistent across sub-agents.
+
+## The hard parts
+
+**Evolving configuration without breaking live agents.** The original nested config documents were convenient early on but hard to query and validate as clients multiplied. The v2 model made clients and tool mappings explicit. The migration script had to infer system prompts, preserve arbitrary extra fields, and keep old clients using the same effective configuration after the move.
+
+**Caching config that must be fresh.** Caching is only safe if writes invalidate the right entries. Scoping cache keys by collection and effective client, and clearing on mutations, gave the read performance win without a class of stale-tool bugs.
+
+**Workable tool scoping.** "Which tools belong to this client" turned out to involve both explicit mappings and tool-type rules. Implementing it once in the config service — with a preview endpoint — stopped each agent service from inventing its own filter logic.
+
+**Shared infrastructure in a small service.** Sub-agents are narrow by design, but they still need the platform's full integration stack. A base agent plus singleton wrappers kept the service small without diverging from how larger platform services connect to Kafka, Qdrant, Redis, and S3.
+
+## What I took away
+
+Central configuration is a product in its own right. Once clients, tools, skills, databases, and endpoints share one validated API with caching, migration, and preview, every upstream agent becomes smaller and more predictable. The sub-agent service follows the same principle: keep the domain logic narrow and let the platform's shared base carry the infrastructure. That separation is what let the team add capabilities without multiplying bespoke services.

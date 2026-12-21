@@ -5,13 +5,14 @@ year: "2024"
 company: OpenEye
 category: Healthcare
 featured: true
-order: 3
+order: 18
 description: >-
-  Eye check-ups through your phone camera — the AI spots early signs of
-  diabetic eye disease, with a chatbot to answer health questions.
+  An Android research prototype exploring image-assisted eye screening
+  and plain-language guidance for people with diabetes.
 lede: >-
-  Not everyone can reach a specialist. Peaky Blinder brings the first screening
-  to a phone camera, catching diabetic retinopathy early enough to matter.
+  Getting an eye exam can be difficult when a specialist is far away.
+  Peaky Blinder explored how an Android prototype could help people
+  understand an initial screening result and prepare for follow-up care.
 role: AI/ML Engineer
 timeline: "2024"
 team: OpenEye team
@@ -20,17 +21,14 @@ stack:
   - LLM
   - Healthcare
   - Android
-coverImage: peaky-blinder.png
-coverAlt: Peaky Blinder eye-screening app
-coverCaption: Plate · Peaky Blinder screening flow
+coverImage: peaky-blinder-clinic-hero.webp
+coverAlt: A woman and a clinician reviewing a phone together in a clinic
+coverCaption: Illustration of an eye screening conversation
 gallery: []
 metrics:
-  - figure: Early
-    label: Diabetic retinopathy detection from a phone camera
-    accent: true
   - figure: Runner-up
     label: COMPFEST AI Innovation 2024
-    accent: false
+    accent: true
 achievements:
   - Runner up AI Innovation COMPFEST 2024
   - Audience Award COMPFEST 2024
@@ -38,21 +36,34 @@ achievements:
 links:
   github: https://github.com/orgs/OpenEye-team/dashboard
 ---
-Access to eye specialists is uneven, so we brought the first screening to the
-device most people already carry.
+## Why we explored phone-assisted screening
 
-## The problem
-
-Diabetic retinopathy is treatable when caught early — but early is exactly when
-most people never get screened, because a specialist visit is out of reach.
+Diabetic retinopathy can develop before someone notices a change in their
+vision. Eye doctors can check for it during a dilated eye exam. Our design
+question was how a phone app could help someone understand the screening
+process and prepare for that conversation.
+[National Eye Institute overview](https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/diabetic-retinopathy)
 
 ## What we built
 
-A phone-camera screening flow backed by Azure Vision that flags signs of
-diabetic eye disease, plus a chatbot that helps people understand results and
-next steps in plain language.
+The Android prototype explored two connected steps. An image-based flow
+used **Azure Vision** to flag possible signs for further review. A
+language-model chatbot explained the prototype’s output in everyday words
+and helped users understand what to ask about next. I worked on the AI/ML
+side of the project as part of the OpenEye team.
 
-## Results
+![A person showing a smartphone to a clinician during a conversation](../../images/projects/peaky-blinder-phone-review.webp)
+
+*Illustration of someone reviewing an app result with a clinician.*
+
+## What we achieved
 
 Peaky Blinder took runner-up and the Audience Award at COMPFEST's AI Innovation
-Challenge 2024 and reached the Gemastik national finals.
+Challenge 2024 and reached the Gemastik national finals. These milestones
+recognized the prototype. Clinical performance would require evaluation
+against eye-care professionals’ assessments, including how the system
+handles images that are too unclear to assess.
+
+![Original Peaky Blinder prototype screens alongside the team receiving its COMPFEST awards](../../images/project/peaky_blinder/preview.png)
+
+*Original project collage with prototype screens and COMPFEST team photos.*

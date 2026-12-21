@@ -1,0 +1,142 @@
+---
+title: WhatsApp Multi-Agent Service
+kind: product
+year: "2025 — 2026"
+company: PT. Indonesia Indicator
+category: Conversational AI
+featured: false
+order: 7
+description: >-
+  A production messaging backend that routes WhatsApp conversations through
+  specialised agents, toolkits, and modular skills — with streaming, durable
+  event replay, sandboxed execution, and multi-provider model routing.
+lede: >-
+  Putting an AI assistant inside a messaging app sounds simple until a reply
+  takes minutes, a user cancels mid-run, a tool fails, or the phone loses
+  connection. I worked on both generations of the service that made long-running
+  agent work feel immediate in chat.
+role: AI Engineer · Service Contributor
+timeline: Mar 2025 — Oct 2026
+team: Multi-agent platform team
+stack:
+  - Python 3.11
+  - FastAPI
+  - Agno / Agent SDK
+  - Redis
+  - PostgreSQL
+  - Kafka
+  - S3
+  - Qdrant
+  - Docker
+  - LiteLLM
+  - OpenRouter
+  - WebSockets / SSE
+  - OpenTelemetry / Langfuse
+metrics:
+  - figure: "11"
+    label: Specialised agents routed by mode, command, or conversation context in the next-generation service
+    accent: true
+  - figure: "16+"
+    label: Modular skill packages agents can load for research, documents, visualisation, RAG, and more
+    accent: false
+  - figure: "100+"
+    label: Built-in and MCP tools made available through function calling in the first-generation service
+    accent: false
+  - figure: "2"
+    label: Service generations shipped — a research-agent backend, then a streaming multi-agent platform
+    accent: false
+achievements: []
+links: {}
+---
+Messaging is the most demanding interface for an agent. Users expect a quick answer, but real work — research, document generation, analysis, visualisation — can take minutes. The connection can drop, the request can be cancelled, and the channel still needs a reliable final message.
+
+I contributed to two generations of the service behind that experience: first a multi-mode research agent backend, then a streaming, multi-agent conversational platform.
+
+## The problem
+
+The service had to bridge a chat channel and a full agent runtime while staying responsive and predictable:
+
+- **Long-running work over a request/response channel.** Tools can call MCP servers, run code, generate documents, or query data for minutes. The backend needs asynchronous execution, progress streaming, cancellation, and exactly-once delivery of the final response.
+- **Many capabilities without one giant prompt.** Research, legal and financial analysis, media analytics, statistics, document composition, presentation generation, and visual dashboards each need different tools and instructions.
+- **Multiple model providers.** Model choice varies by task, tier, and cost. Conversations must keep working when routing changes.
+- **State across turns and devices.** Sessions, long-term memory, uploaded files, feedback, and per-user settings have to persist outside the model context.
+- **Safe execution.** Generated code and document processing cannot run with unrestricted access to the service host.
+- **Tenant and role isolation.** Different apps, workspaces, projects, and user tiers share the same service without leaking sessions, files, or configuration.
+
+## What I built
+
+I worked across the first-generation research service and the next-generation conversational platform.
+
+1. **First-generation research backend.** A multi-LLM service supporting REST, WebSocket, SSE, and background-worker entrypoints. It offered several agent modes — function calling, deep research, reasoning, RAG, and breadth search — with dynamic MCP tool loading, caching, and error recovery, over a hundred built-in tools. I added skills-enabled document creation with container memory, media-generation parameter handling, per-tool timeout configuration for slow MCP tools, SSE media parameter propagation, and error/fallback handling in the agent executor.
+2. **Next-generation controller and agents.** A FastAPI service with a controller that selects among specialised agents (general assistant, custom assistant, client specialist, dashboard architect, dynamic dashboard, media, legal, financial, statistic) based on mode, slash command, or request context. A shared base agent handles LLM setup, Redis integration, skill loading, Docker sandbox access, and pre/post hooks.
+3. **Skills and toolkits.** Modular skills packaged with a `SKILL.md` contract for research, RAG, knowledge graphs, document/spreadsheet generation, visualisation, web crawling, media analytics, and more. Toolkits cover visualisation, presentations, mind maps, image generation and analysis, audio transcription, project management, memory editing, response evaluation, and composed document generation.
+4. **Streaming API with durable replay.** An SSE server creates tasks, streams events per run, supports `Last-Event-ID` reconnection, replays completed runs, and cancels in-flight runs. Events are persisted in Redis; a separate REST API handles sessions, workspaces, projects, users, messages, feedback, configs, plugins, LLM catalogues, and auth.
+5. **Channel delivery.** A WhatsApp consumer pulls work from a Redis queue, runs the agent, and produces Kafka responses for the delivery layer. Per-session model selection is persisted in Redis so a user's `/switch-model` choice survives subsequent messages, while tier checks keep model choice gated to authorised users.
+6. **Plugins and configuration.** Administrators can upload a plugin archive, register it from S3, scaffold an empty plugin, attach plugins to apps, manage each plugin's skills and MCP servers, and download its tree. Configs are stored as JSONB and scoped to apps; workspaces, projects, and members are modelled with soft delete and restore/purge flows.
+7. **Multimodal I/O.** Routes exist for audio transcription (including SSE streaming) and text-to-speech streaming. Visualisation tools produce images, presentations, and editable artifacts; asset URLs anonymise phone numbers, and delivery messages adapt to the channel.
+8. **Safety and evaluation hooks.** Request/tool hooks, hallucination validation, feedback evaluation routes, response evaluation tools, sensitive-model switching logs, and a Docker sandbox for code execution.
+
+## Technology used
+
+| Layer | Technology | Role |
+|---|---|---|
+| Service | Python 3.11, FastAPI, Pydantic | REST, SSE, channel consumer, webhook and internal handlers |
+| Agent runtime | Agno, `eb_labs` Agent, custom base agent | Agent loop, tools, skills, hooks, multi-agent routing |
+| Models | OpenRouter, OpenAI, Anthropic, Google, LiteLLM, vLLM | Provider routing, tiered model selection, fallbacks |
+| Streaming and queues | Redis, Kafka, Redis-backed SSE event log | Task queue, event persistence, replay, cancellation, response delivery |
+| Persistence | PostgreSQL, S3, Qdrant | Sessions, workspaces, projects, messages, files, knowledge retrieval |
+| Tooling | MCP, Docker sandbox, Playwright | External tools, safe code execution, browsing and document rendering |
+| Observability | OpenTelemetry, Langfuse, structured logs | Tracing, model and tool evaluation, debugging |
+| Delivery | Docker Compose | API, SSE, worker and channel service isolation |
+
+## Architecture
+
+```text
+WhatsApp / client
+      │
+      ▼
+Redis queue ──► WhatsApp consumer • REST API • SSE API
+                         │
+                         ▼
+                    Controller
+       mode / command / context → agent selection
+                         │
+          ┌──────────────┼──────────────┐
+          ▼              ▼              ▼
+      Agent/Team     Toolkits        Skills
+   (eb_labs / Agno)  MCP + local    SKILL.md packages
+          │              │              │
+          └──────────────┼──────────────┘
+                         ▼
+         Redis events (SSE replay / cancel)
+         PostgreSQL sessions  •  S3 files
+         Qdrant retrieval     •  Docker sandbox
+                         │
+                         ▼
+                 Kafka response topic
+```
+
+Every run has an identifier, persisted events, a cancellation path, and a final response event that the channel consumer can deliver even after a client reconnects.
+
+## Performance and reliability
+
+- **Reconnect-safe streaming.** Persisting events in Redis with sequential IDs lets the SSE endpoint replay missed events using `Last-Event-ID` and lets users fetch a completed run's event history.
+- **Cancellation as a first-class action.** A cancel endpoint marks the run and propagates cancellation to the active agent run instead of leaving model calls burning in the background.
+- **Bounded tool calls.** Per-tool timeout configuration in the first-generation service prevented one slow MCP tool from holding an entire response indefinitely.
+- **Sandboxed execution.** Code and heavy document work run in a Docker sandbox rather than the API process, containing failures and protecting host credentials.
+- **Idempotent-friendly delivery.** Channel consumption from Redis and response publishing through Kafka decouple the agent run from the messier network behaviour of the messaging provider.
+- **Scoped data model.** App-scoped users, workspaces, projects, sessions, configs, and plugins include soft delete, restore, and purge semantics, while auth tokens rotate refresh tokens. Session sharing can be revoked.
+
+## The hard parts
+
+**Keeping a long chat feeling alive.** Messaging clients are not built for minute-long generations. The next-generation design separates task creation from event streaming and stores events durably, so a dropped connection becomes a replay rather than a lost answer. That also made cancellation and run inspection possible.
+
+**Growing capabilities without prompt sprawl.** The first service grew to over a hundred tools; the next one replaced that with an agent registry, skills, and toolkits. The key was routing to the right specialist and loading only the skills that agent needs, while keeping a shared base for auth, memory, hooks, and sandbox access.
+
+**Many providers, one conversation.** Model IDs, message formats, vision support, and tool-call behaviour vary by provider. A normalisation layer and YAML-driven model catalogue let users switch models per scope while preserving session history. LiteLLM proxying later simplified routing further.
+
+**Where ownership lives.** The external assistant service does not know about workspaces or project membership the way the product does. Modelling those concepts in the service's own database — with per-member tokens and explicit sharing rules — was essential to make workspaces and session links behave correctly without coupling every product database to the agent backend.
+
+## What I took away
+
+The second generation was a lesson in designing for the channel, not just the model. Durable events, cancellation, sandbox isolation, skill packaging, and explicit routing turned a fragile "send a prompt, wait, hope for a message" flow into an operations-ready service. The agent is the easy part to demo; the delivery guarantees around it are what users actually feel.

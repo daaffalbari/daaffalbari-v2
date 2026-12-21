@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent run walkthrough</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    font: 16px/1.42 system-ui, sans-serif;
+    --ink: var(--foreground, light-dark(#182232, #edf2fb));
+    --rule: var(--border, light-dark(#cdd6e6, #3d485d));
+    --accent: var(--chart-1, light-dark(#2948ce, #a6b3ff));
+    --surface: var(--secondary, light-dark(#edf1fb, #242e44));
+  }
+  body { margin: 0; color: var(--ink); }
+  main { padding: 14px; border: 1px solid var(--rule); border-radius: 14px; }
+  h1 { margin: 0; font-size: 1.15rem; }
+  p { margin: .4rem 0; font-size: .875rem; }
+  fieldset { min-width: 0; margin: .7rem 0 0; padding: 0; border: 0; }
+  legend { padding: 0; margin-bottom: .3rem; font-size: .8rem; }
+  .controls { display: flex; gap: .3rem; flex-wrap: wrap; }
+  label { display: inline-flex; align-items: center; gap: .22rem; padding: .26rem .4rem; cursor: pointer; border: 1px solid var(--rule); border-radius: 6px; font-size: .78rem; }
+  label:has(:checked) { border-color: var(--accent); background: var(--surface); }
+  input { margin: 0; accent-color: var(--accent); }
+  .stage { display: none; margin-top: .65rem; padding: .65rem .75rem; border-left: 3px solid var(--accent); background: var(--surface); }
+  fieldset:has(#plan:checked) .plan,
+  fieldset:has(#build:checked) .build,
+  fieldset:has(#reconnect:checked) .reconnect,
+  fieldset:has(#review:checked) .review { display: block; }
+  h2 { margin: 0; font-size: .95rem; }
+  dl { margin: .65rem 0 0; font-size: .82rem; }
+  dl div { display: grid; grid-template-columns: 5.5rem 1fr; gap: .4rem; border-top: 1px solid var(--rule); padding: .32rem 0; }
+  dt { font-weight: 650; }
+  dd { margin: 0; }
+  .note { margin-bottom: 0; }
+  @media (max-width: 400px) {
+    main { padding: 10px; }
+    dl div { grid-template-columns: 4.75rem 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Can a build survive a dropped connection?</h1>
+  <p>Example prompt: “Build a signup page for a reading room.”</p>
+  <fieldset>
+    <legend>Follow the same project through each step</legend>
+    <div class="controls">
+      <label><input type="radio" name="step" id="plan" checked> Plan</label>
+      <label><input type="radio" name="step" id="build"> Build</label>
+      <label><input type="radio" name="step" id="reconnect"> Reconnect</label>
+      <label><input type="radio" name="step" id="review"> Review</label>
+    </div>
+    <section class="stage plan">
+      <h2>Approve the plan</h2>
+      <p>The user reviews a plan with a date picker and signup form before the agent creates files.</p>
+      <dl>
+        <div><dt>Live view</dt><dd>Plan approved</dd></div>
+        <div><dt>Saved state</dt><dd>Prompt and approved plan</dd></div>
+      </dl>
+    </section>
+    <section class="stage build">
+      <h2>Run tools and save the work</h2>
+      <p>The agent creates the page and its form in the project sandbox.</p>
+      <dl>
+        <div><dt>Live view</dt><dd>File creation and tool progress</dd></div>
+        <div><dt>Saved state</dt><dd>The run history and the files completed so far</dd></div>
+      </dl>
+    </section>
+    <section class="stage reconnect">
+      <h2>Recover the view</h2>
+      <p>The browser loses its connection. On return, it can load the saved project state and resume live updates.</p>
+      <dl>
+        <div><dt>Live view</dt><dd>Connection interrupted, then restored</dd></div>
+        <div><dt>Saved state</dt><dd>The same project and its latest recorded progress</dd></div>
+      </dl>
+    </section>
+    <section class="stage review">
+      <h2>Open the generated page</h2>
+      <p>The user previews the signup form and asks the agent to change the opening hours in the same project.</p>
+      <dl>
+        <div><dt>Live view</dt><dd>Editable preview ready to review</dd></div>
+        <div><dt>Saved state</dt><dd>Working files and project history</dd></div>
+      </dl>
+    </section>
+  </fieldset>
+  <p class="note"><small>Illustrative run with a fictional project.</small></p>
+</main>
+</body>
+</html>

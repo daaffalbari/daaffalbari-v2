@@ -1,0 +1,122 @@
+---
+title: How SociaLabs Turned Social Media Noise Into Evidence
+publishedAt: 2026-12-21
+draft: false
+excerpt: >-
+  A trending topic tells you where to look. Can an AI tell you what happened
+  and show you the evidence? Inside the network analysis and retrieval
+  experiments behind SociaLabs.
+coverAlt: ""
+tags:
+  - AI Engineering
+  - RAG
+  - Social Media Analysis
+---
+Imagine your dashboard flags a spike in posts about fuel subsidies. You ask
+the AI what a candidate actually said. It returns a confident paragraph
+based on passages about the candidate’s economic platform. Those passages
+are relevant to the topic, but none mentions fuel subsidies. Would you put
+that answer in a briefing?
+
+That kind of retrieval miss appears in the error analysis of a manuscript I
+co-authored. It gets at the problem we cared about in SociaLabs. A dashboard
+can surface a topic in seconds. An analyst still needs to know who is talking,
+what was said, and which part of an answer they can check.
+
+## Two ways to explore a conversation
+
+SociaLabs uses topic modeling to surface recurring themes and social network
+analysis to show which accounts interact. The first gives an analyst a set
+of topics worth opening. The second helps them see which communities are
+discussing those topics and where their conversations overlap.
+
+[Read the rupiah topic modeling case study](../../blog/topic-modeling-rupiah-socialabs) ·
+[Read the social network analysis case study](../../blog/social-network-analysis-socialabs)
+
+## Turn the topic into a question the system can answer
+
+In *Prompt-Optimized Retrieval-Augmented Generation for Topic Modeling of Social Media*,
+Adam Mukharil Bachtiar, Dian Dharmayanti, Adnan Al-farizi
+Rahmat, and I studied posts about Indonesia’s 2024 presidential election.
+The manuscript reports **47,832 posts** after cleaning and deduplication,
+collected from January 1 through February 14, 2024. The evaluation focused on
+**10 questions** from that corpus.
+
+Here’s how we got from a collection of posts to an answer an analyst could
+inspect.
+
+1. **Group related posts.** We ran LDA with several topic counts and merged
+   similar themes. For each topic, we took characteristic terms and
+   representative posts to build a short synopsis.
+2. **Turn the synopsis into a specific request.** We assigned a category,
+   drafted a question about actors, positions, or events, then rewrote it as
+   an instruction with a scope and an evidence requirement. “Summarize
+   campaign policy” becomes something closer to “Within this campaign window,
+   what positions can we attribute to this candidate, and which passages
+   support each one?”
+3. **Retrieve and answer.** We split documents into overlapping passages,
+   indexed their embeddings, and retrieved up to 10 relevant passages for the
+   default setup. The language model received the question, the instruction,
+   and those passages. It was asked to cite supporting excerpts and say when
+   the available evidence was insufficient.
+
+That last instruction matters for the fuel-subsidy example. An economic
+platform may explain why the retriever found those passages. The answer
+still needs a statement about fuel subsidies before it can attribute a
+position to the candidate.
+
+## What changed when we added retrieval?
+
+We held the test questions and generator fixed for the main comparison.
+**Faithfulness** asks how much of the answer is supported by the supplied
+context. **Answer relevance** asks how closely the response addresses the
+question. A response can score well on one and poorly on the other, such as
+when it gives a well-supported explanation of the wrong policy.
+[Ragas faithfulness guide](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/faithfulness/) ·
+[Ragas response relevance guide](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/answer_relevance/)
+
+The manuscript’s main results table reports these mean scores:
+
+| Setup | Faithfulness | Answer relevance |
+| --- | ---: | ---: |
+| Generate from the topic summary | 0.620 | 0.680 |
+| Structured prompt, no retrieval | 0.710 | 0.760 |
+| Structured prompt and retrieval | **0.893** | **0.835** |
+
+The direction is consistent across both scores. A better instruction helped
+on its own in this comparison, and adding passages helped again. The
+manuscript’s appendix lists individual scores for the final setup that average
+to **0.950** and **0.885** when rounded to three decimals. That differs from
+the main table, so treat the exact size of the gain as provisional. The test
+also covers a single election window and a small set of queries.
+
+One of the most useful results came from changing the number of passages.
+With 20 instead of 10, both reported scores dipped in the retrieval-depth
+test. That gives a practical debugging question. Before widening the context
+window, check whether the evidence you need is already in the retrieved
+passages and whether the answer used it.
+
+## What I’d test next in 2026
+
+Recent work points to a more useful interface for checking answers. At
+EMNLP 2026, the eTracer team linked individual sentences to passages that
+either support or contradict them. In their user study, people caught more
+contradictions with those links than with document-level citations. For
+SociaLabs, I’d test a similar design by putting the exact excerpt and its
+date next to each claim and showing conflicting passages when they exist.
+[eTracer at EMNLP 2026](https://aclanthology.org/2026.emnlp-main.314/)
+
+I’d also test two versions of the same question. “What was the latest
+statement?” needs the right date and the right speaker. “How did the position
+change during the campaign?” needs evidence from across the whole window.
+In the manuscript’s recency experiment, boosting newer documents helped
+time-sensitive questions and reduced faithfulness on retrospective ones.
+That’s a reason to evaluate the two questions separately before picking a
+default retrieval policy.
+
+If I were reviewing an answer before it went into a briefing, I’d pick one
+sentence and try to trace it back to the underlying passage. Could I verify
+who said it, when they said it, and what they meant, without starting the
+search over? That’s the experience I’d build toward.
+
+[Explore the SociaLabs case study](../../work/socialabs)
