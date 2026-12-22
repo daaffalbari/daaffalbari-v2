@@ -1,14 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { suggestions } from "@/lib/visitor.mjs";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  MessageCircle,
-  X,
-  Send,
-  Loader2,
-  Trash2,
-} from "lucide-react";
+import { MessageCircle, X, Send, Loader2, Trash2 } from "lucide-react";
 
 interface Message {
   id: string;
@@ -18,70 +13,52 @@ interface Message {
 
 const STORAGE_KEY = "abel_chat_history";
 
-const suggestedQuestions = [
-  "Tell me about Daffa!",
-  "What cool stuff does he build?",
-  "Any fun projects?",
-  "How can I reach him?",
-];
-
 // Parse markdown-like formatting in messages
 const parseMessage = (content: string): string => {
   let parsed = content;
 
   // Escape HTML first to prevent XSS
-  parsed = parsed
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  parsed = parsed.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   // Convert **bold** to <strong>
   parsed = parsed.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>');
 
   // Convert *italic* to <em>
-  parsed = parsed.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  parsed = parsed.replace(/\*(.*?)\*/g, "<em>$1</em>");
 
   // Convert URLs in angle brackets like &lt;https://...&gt; to clickable links
   parsed = parsed.replace(
     /&lt;(https?:\/\/[^\s&]+)&gt;/g,
-    '<a href="$1" target="_blank" rel="noopener noreferrer" class="lnk break-all">$1</a>'
+    '<a href="$1" target="_blank" rel="noopener noreferrer" class="lnk break-all">$1</a>',
   );
 
   // Convert markdown links [text](url)
   parsed = parsed.replace(
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer" class="lnk">$1</a>'
+    '<a href="$2" target="_blank" rel="noopener noreferrer" class="lnk">$1</a>',
   );
 
   // Convert plain URLs to clickable links (that aren't already in anchor tags)
   parsed = parsed.replace(
     /(?<!href="|>)(https?:\/\/[^\s<]+)(?![^<]*<\/a>)/g,
-    '<a href="$1" target="_blank" rel="noopener noreferrer" class="lnk break-all">$1</a>'
+    '<a href="$1" target="_blank" rel="noopener noreferrer" class="lnk break-all">$1</a>',
   );
 
   // Convert newlines to <br>
-  parsed = parsed.replace(/\n/g, '<br>');
+  parsed = parsed.replace(/\n/g, "<br>");
 
   return parsed;
 };
 
-interface ChatbotProps {
-  externalOpen?: boolean;
-  onExternalOpenChange?: (open: boolean) => void;
-}
-
-export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
-  const [internalOpen, setInternalOpen] = useState(false);
-
-  // Use external control if provided, otherwise use internal state
-  const isOpen = externalOpen !== undefined ? externalOpen : internalOpen;
-  const setIsOpen = (open: boolean) => {
-    if (onExternalOpenChange) {
-      onExternalOpenChange(open);
-    } else {
-      setInternalOpen(open);
-    }
-  };
+export function Chatbot() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [prompts, setPrompts] = useState<ReturnType<typeof suggestions>>([]);
+  const suggestedQuestions = prompts.map(([question]) => question);
+  const trigger = useRef<HTMLButtonElement>(null);
+  function close() {
+    setIsOpen(false);
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -154,10 +131,7 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
 
     // Add placeholder for assistant message
     const assistantId = (Date.now() + 1).toString();
-    setMessages((prev) => [
-      ...prev,
-      { id: assistantId, role: "assistant", content: "" },
-    ]);
+    setMessages((prev) => [...prev, { id: assistantId, role: "assistant", content: "" }]);
 
     try {
       const response = await fetch("/api/chat", {
@@ -197,9 +171,7 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
               if (parsed.content) {
                 fullContent += parsed.content;
                 setMessages((prev) =>
-                  prev.map((m) =>
-                    m.id === assistantId ? { ...m, content: fullContent } : m
-                  )
+                  prev.map((m) => (m.id === assistantId ? { ...m, content: fullContent } : m)),
                 );
               }
             } catch {
@@ -210,16 +182,18 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
       }
     } catch (error) {
       console.error("Chat error:", error);
+      const prepared = prompts.find(([question]) => question === content)?.[1];
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId
             ? {
                 ...m,
-                content:
-                  "Sorry, I encountered an error. Please try again later.",
+                content: prepared
+                  ? "From the notebook · " + prepared
+                  : "Live chat is unavailable. You can reach Daffa at daffaa.albari@gmail.com.",
               }
-            : m
-        )
+            : m,
+        ),
       );
     } finally {
       setIsLoading(false);
@@ -235,7 +209,11 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
     <>
       {/* Floating Chat Trigger */}
       <motion.button
-        onClick={() => setIsOpen(true)}
+        ref={trigger}
+        onClick={() => {
+          setPrompts(suggestions());
+          setIsOpen(true);
+        }}
         aria-label="Ask my agent"
         className={`fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-40 inline-flex min-h-[var(--control-secondary-height)] items-center gap-[var(--space-2xs)] rounded-full border border-[var(--color-ink)] bg-[var(--color-paper)] px-3 sm:px-4 py-2 text-xs font-semibold transition-colors hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] ${isOpen ? "hidden" : ""}`}
         style={{ fontFamily: "var(--font-body)" }}
@@ -251,6 +229,11 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            role="dialog"
+            aria-label="Ask Abel"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") close();
+            }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -279,7 +262,7 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
                   </button>
                 )}
                 <button
-                  onClick={() => setIsOpen(false)}
+                  onClick={close}
                   className="inline-flex h-8 w-8 items-center justify-center text-[var(--color-ink-3)] transition-colors hover:text-[var(--color-ink)]"
                   aria-label="Close"
                 >
@@ -299,7 +282,7 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
                     Start anywhere
                   </p>
                   <h4 className="mt-[var(--space-xs)] font-[var(--font-display)] text-xl font-medium leading-tight tracking-tight text-[var(--color-ink)]">
-                    Abel has read everything about Daffa &mdash; the work, the writing, the wins.
+                    Ask about the work on this page.
                   </h4>
                   <p className="mt-[var(--space-sm)] text-sm text-[var(--color-ink-2)]">
                     Try a suggested question, or write your own.
@@ -326,13 +309,8 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
               ) : (
                 <div className="space-y-[var(--space-md)]">
                   {messages.map((message) => (
-                    <div
-                      key={message.id}
-                      className="grid grid-cols-[3rem_1fr] gap-[var(--space-sm)]"
-                    >
-                      <p
-                        className="pt-[0.15em] font-[var(--font-mono)] text-[10px] uppercase tracking-[0.08em] text-[var(--color-ink-3)]"
-                      >
+                    <div key={message.id} className="grid grid-cols-[3rem_1fr] gap-[var(--space-sm)]">
+                      <p className="pt-[0.15em] font-[var(--font-mono)] text-[10px] uppercase tracking-[0.08em] text-[var(--color-ink-3)]">
                         {message.role === "user" ? "You" : "Abel"}
                       </p>
                       <div className="text-sm leading-relaxed text-[var(--color-ink)]">
@@ -355,6 +333,14 @@ export function Chatbot({ externalOpen, onExternalOpenChange }: ChatbotProps) {
                       </div>
                     </div>
                   ))}
+                  {!isLoading && (
+                    <button
+                      className="lnk text-left text-sm"
+                      onClick={() => sendMessage(suggestedQuestions[0])}
+                    >
+                      {suggestedQuestions[0]} →
+                    </button>
+                  )}
                   <div ref={messagesEndRef} />
                 </div>
               )}

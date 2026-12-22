@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Playground, PullQuote } from "./Notebook";
+import { Playground } from "./Notebook";
 import { CommandPalette } from "@/components/CommandPalette";
-import { Chatbot } from "@/components/Chatbot";
 import {
   Hero,
   About,
@@ -24,7 +23,6 @@ export function HomeClient({
   cmsPosts: PostListItem[];
 }) {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
 
   useEffect(() => {
     const openPalette = () => setIsCommandPaletteOpen(true);
@@ -34,24 +32,18 @@ export function HomeClient({
 
   return (
     <>
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-      />
+      <CommandPalette isOpen={isCommandPaletteOpen} onClose={() => setIsCommandPaletteOpen(false)} />
 
       <main>
         <Hero />
         <Projects projects={projects} />
-        <Playground onOpenChat={() => setIsChatOpen(true)} />
+        <Playground />
         <About />
         <JournalTimeline projects={projects} />
-        <PullQuote />
         <Achievements />
         <Blog cmsPosts={cmsPosts} />
         <Contact />
       </main>
-
-      <Chatbot externalOpen={isChatOpen} onExternalOpenChange={setIsChatOpen} />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { CareerContact } from "../JournalPages";
 import { artNotes } from "../Notebook";
 import Link from "next/link";
 import type { ProjectMeta } from "@/lib/projects";
@@ -74,8 +75,7 @@ const milestones: Milestone[] = [
     tag: "#HEALTH",
     tone: "rose",
     kicker: "OPENEYE · AI/ML ENGINEER",
-    headline:
-      "A phone-camera screening flow that flags early signs of diabetic eye disease.",
+    headline: "A phone-camera screening flow that flags early signs of diabetic eye disease.",
     accent: "early signs of diabetic eye disease",
     story:
       "Not everyone can reach an eye specialist. With the OpenEye team I worked on Peaky Blinder — and a plain-language chatbot to help people understand what the result means and what to do next. It earned Runner-up and Audience Award at COMPFEST AI Innovation Challenge 2024 and reached the Gemastik national finals.",
@@ -89,8 +89,7 @@ const milestones: Milestone[] = [
     tag: "#LLM",
     tone: "blue",
     kicker: "PT. INDONESIA INDICATOR · AI ENGINEER / RESEARCHER",
-    headline:
-      "Building the platforms that turn model output into products teams can actually use.",
+    headline: "Building the platforms that turn model output into products teams can actually use.",
     accent: "products teams can actually use",
     story:
       "I work across agent runtimes, generation services, knowledge systems, and document pipelines — giving teams places to plan, produce, edit, and ship real artifacts instead of stopping at a chat reply.",
@@ -149,12 +148,7 @@ export function JournalTimeline({ projects }: JournalTimelineProps) {
         </header>
 
         <ol className="timeline">
-          <svg
-            className="timeline__line"
-            viewBox="0 0 24 1000"
-            preserveAspectRatio="none"
-            aria-hidden
-          >
+          <svg className="timeline__line" viewBox="0 0 24 1000" preserveAspectRatio="none" aria-hidden>
             <path
               d="M12 0 C 3 150, 21 280, 12 420 C 4 570, 20 700, 12 840 C 7 910, 13 960, 12 1000"
               fill="none"
@@ -182,9 +176,7 @@ export function JournalTimeline({ projects }: JournalTimelineProps) {
                   <span className="milestone__year">{milestone.year}</span>
                   <span className="milestone__period">{milestone.period}</span>
                   <span className="milestone__tag">{milestone.tag}</span>
-                  {milestone.current && (
-                    <span className="milestone__current">currently</span>
-                  )}
+                  {milestone.current && <span className="milestone__current">currently</span>}
                 </div>
 
                 <div className="milestone__content">
@@ -192,56 +184,56 @@ export function JournalTimeline({ projects }: JournalTimelineProps) {
                   <h3 className="milestone__title">
                     {renderHeadline(milestone.headline, milestone.accent)}
                   </h3>
-                  <p className="milestone__story">{milestone.story}</p>
+                  <details className="fold">
+                    <summary>Story and projects</summary>
+                    <p className="milestone__story">{milestone.story}</p>
 
-                  {milestone.stats && (
-                    <dl className="milestone__stats">
-                      {milestone.stats.map((stat) => (
-                        <div key={stat.label}>
-                          <dt className="milestone__stat-value">
-                            {stat.value}
-                          </dt>
-                          <dd className="milestone__stat-label">
-                            {stat.label}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
+                    {milestone.stats && (
+                      <dl className="milestone__stats">
+                        {milestone.stats.map((stat) => (
+                          <div key={stat.label}>
+                            <dt className="milestone__stat-value">{stat.value}</dt>
+                            <dd className="milestone__stat-label">{stat.label}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
 
-                  {linked.length > 0 && (
-                    <div className="milestone__links">
-                      {linked.map((project) => (
-                        <Link
-                          key={project.slug}
-                          href={`/work/${project.slug}`}
-                          className="milestone__link"
-                        >
-                          Read {project.title}
-                          <span aria-hidden>↗</span>
-                        </Link>
-                      ))}
-                      {milestone.id === "indicator" && (
-                        <Link
-                          href="/work"
-                          className="milestone__link"
-                        >
-                          Browse all projects by topic
-                          <span aria-hidden>→</span>
-                        </Link>
-                      )}
-                    </div>
-                  )}
+                    {linked.length > 0 && (
+                      <div className="milestone__links">
+                        {linked.map((project) => (
+                          <Link
+                            key={project.slug}
+                            href={`/work/${project.slug}`}
+                            className="milestone__link"
+                          >
+                            Read {project.title}
+                            <span aria-hidden>↗</span>
+                          </Link>
+                        ))}
+                        {milestone.id === "indicator" && (
+                          <Link href="/work" className="milestone__link">
+                            Browse all projects by topic
+                            <span aria-hidden>→</span>
+                          </Link>
+                        )}
+                      </div>
+                    )}
+                  </details>
                 </div>
 
                 <details className="milestone__art" data-parallax="0.02">
-                  <summary><Art /><span>margin note</span></summary>
+                  <summary>
+                    <Art />
+                    <span>margin note</span>
+                  </summary>
                   <p>{artNotes[milestone.art]}</p>
                 </details>
               </li>
             );
           })}
         </ol>
+        <CareerContact />
       </div>
     </section>
   );

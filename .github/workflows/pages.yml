@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run build:pages
         env:
+          NEXT_PUBLIC_METRICS_ENDPOINT: ${{ vars.NEXT_PUBLIC_METRICS_ENDPOINT }}
           NEXT_TELEMETRY_DISABLED: "1"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -8,6 +8,8 @@
 @import "tailwindcss";
 @import "../../tokens.css";
 @import "./notebook.css";
+@import "./experiences.css";
+@import "./visitor.css";
 
 /* ──── Tailwind v4 token registration ───────────────────────────────── */
 @theme inline {
@@ -794,17 +796,6 @@ html:not(.js) .scribble-path { stroke-dashoffset: 0; }
   justify-content: center;
   padding: 1.25rem 0 1.75rem;
 }
-.cover__note {
-  position: relative;
-  right: auto;
-  bottom: auto;
-  z-index: 2;
-  width: 12rem;
-  margin-top: 1.15rem;
-  margin-left: 42%;
-  rotate: -3deg;
-}
-.cover__note p + p { margin-top: 0.18rem; }
 .cover__star {
   position: absolute;
   width: 1.6rem;
@@ -834,19 +825,6 @@ html:not(.js) .scribble-path { stroke-dashoffset: 0; }
   left: 0.45rem;
   rotate: -4deg;
 }
-.cover__foot {
-  margin-top: clamp(2rem, 5vw, 3.5rem);
-  display: flex;
-  justify-content: center;
-}
-.cover__margin-note {
-  font-family: var(--font-editorial);
-  font-style: italic;
-  font-size: 1.14rem;
-  color: var(--color-ink-3);
-  rotate: -1deg;
-}
-
 /* Taped photo */
 .taped-photo {
   position: relative;
@@ -2576,10 +2554,6 @@ html:not(.js) .scribble-path { stroke-dashoffset: 0; }
     flex-direction: column;
     padding: 2.5rem 0 1rem;
   }
-  .cover__note {
-    margin: 1.2rem auto 0;
-    rotate: -2deg;
-  }
   .cover__spiral { left: 0.3rem; bottom: 1rem; }
   .cover__spark { right: 0.4rem; top: 42%; }
   .cover__star { right: 0.8rem; top: 0.8rem; }
@@ -2681,7 +2655,6 @@ html:not(.js) .scribble-path { stroke-dashoffset: 0; }
   .cover__meta { margin-top: var(--space-xl); }
   .taped-photo { width: min(100%, 16rem); }
   .cover__visual { padding-top: 2.25rem; }
-  .cover__note { width: 11rem; font-size: 1.05rem; }
 
   .section-head > .eyebrow,
   .cover .eyebrow { font-size: 0.58rem; padding: 0.38rem 0.7rem 0.34rem; }

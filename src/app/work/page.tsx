@@ -30,6 +30,7 @@ export default async function WorkIndexPage() {
             Explore work <em>by topic</em>.
             <Underline className="work-index__underline" />
           </h1>
+          <Link className="hand-link universe-link" href="/universe">explore the interactive map ↗</Link>
         </header>
 
         <nav id="work-pt-indonesia-indicator" aria-label="Project topics" className="work-topics">

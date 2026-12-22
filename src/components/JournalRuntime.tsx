@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { bindVisitors } from "@/lib/visitor.mjs";
+import { Chatbot } from "./Chatbot";
 import { usePathname } from "next/navigation";
 import { bindWalkthroughs, trackReading } from "@/lib/notebook-motion.mjs";
 
@@ -12,6 +14,7 @@ import { bindWalkthroughs, trackReading } from "@/lib/notebook-motion.mjs";
  */
 export function JournalRuntime() {
   const pathname = usePathname();
+  useEffect(() => bindVisitors("/api/metrics"), [pathname]);
   useEffect(trackReading, [pathname]);
   useEffect(bindWalkthroughs, [pathname]);
 
@@ -34,7 +37,7 @@ export function JournalRuntime() {
           }
         });
       },
-      { threshold: 0.1, rootMargin: "0px 0px -7% 0px" }
+      { threshold: 0.1, rootMargin: "0px 0px -7% 0px" },
     );
 
     const track = (el: Element) => {
@@ -68,9 +71,7 @@ export function JournalRuntime() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return;
 
-    const items = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-parallax]")
-    );
+    const items = Array.from(document.querySelectorAll<HTMLElement>("[data-parallax]"));
     if (items.length === 0) return;
 
     let raf = 0;
@@ -103,5 +104,7 @@ export function JournalRuntime() {
     };
   }, [pathname]);
 
-  return null;
+  return pathname === "/" || pathname.startsWith("/work") || pathname.startsWith("/blog/") ? (
+    <Chatbot key={pathname} />
+  ) : null;
 }

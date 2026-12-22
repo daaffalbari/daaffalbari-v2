@@ -45,6 +45,20 @@ const commands = [
     group: "Navigation",
   },
   {
+    id: "break-my-ai",
+    label: "Play Break My AI",
+    icon: FlaskConical,
+    action: () => window.location.assign("/break-my-ai"),
+    group: "Navigation",
+  },
+  {
+    id: "universe",
+    label: "Explore the Engineering Universe",
+    icon: FolderKanban,
+    action: () => window.location.assign("/universe"),
+    group: "Navigation",
+  },
+  {
     id: "playground",
     label: "Explore the AI playground",
     icon: FlaskConical,

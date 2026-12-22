@@ -92,3 +92,5 @@ export function getProjectStartingPoints(projects) {
   const fallback = projects.filter((project) => project.featured && !selectedSlugs.has(project.slug));
   return [...selected, ...fallback].slice(0, startingPoints.length).map((project) => ({ ...project, metrics: [] }));
 }
+
+export const projectSlugs = topics.flatMap(topic => topic.slugs);

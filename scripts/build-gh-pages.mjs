@@ -1,12 +1,15 @@
 /**
- * Build a vanilla, dependency-free static mirror into docs/ for GitHub Pages.
+ * Build a static mirror into docs/ for GitHub Pages.
  *
  * Run after `next build` (or use `npm run build:pages`). It reuses the compiled
  * journal stylesheet + self-hosted font files from .next, reads the same
  * src/lib/data.ts + src/content/*.mdoc sources as the live app, and writes
- * plain HTML + one small progressive-enhancement script. No React, no Next
- * runtime, and all links/assets are relative so it works under a repo subpath.
+ * plain HTML with relative URLs. Only the game and project map load React,
+ * bundled locally so both experiences also work under a Pages subpath.
  */
+import { build } from "esbuild";
+import { bindVisitors, suggestions } from "../src/lib/visitor.mjs";
+import { mapProjects } from "../src/lib/universe.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,6 +109,8 @@ function loadSource(fileName) {
 }
 
 const data = loadSource("src/lib/data.ts");
+const journal = loadSource("src/components/JournalPages.tsx");
+const labArt = loadSource("src/components/lab/LabArt.tsx");
 const notebook = loadSource("src/components/Notebook.tsx");
 const render = (Component, props) => renderToStaticMarkup(React.createElement(Component, props));
 
@@ -258,14 +263,14 @@ async function fetchMediumPosts() {
 
 function copyRuntimeAssets() {
   const chunksDir = path.join(NEXT, "static/chunks");
-  const cssFiles = fs
-    .readdirSync(chunksDir)
-    .filter((f) => f.endsWith(".css"))
-    .map((f) => path.join(chunksDir, f))
-    .sort((a, b) => fs.statSync(b).size - fs.statSync(a).size);
-  if (!cssFiles.length) throw new Error("No compiled CSS found in .next/static/chunks");
-
-  writeFile("assets/journal.css", fs.readFileSync(cssFiles[0]));
+  // Next may emit fonts separately. Preserve the home page stylesheet order.
+  const html = fs.readFileSync(path.join(NEXT, "server/app/index.html"), "utf8");
+  const cssFiles = [...new Set(Array.from(
+    html.matchAll(/href="\/_next\/static\/chunks\/([^/"]+\.css)"/g),
+    match => path.join(chunksDir, match[1])
+  ))];
+  if (!cssFiles.length) throw new Error("No compiled journal styles found on the Next homepage");
+  writeFile("assets/journal.css", cssFiles.map(file => fs.readFileSync(file, "utf8")).join("\n"));
 
   const mediaDir = path.join(NEXT, "static/media");
   if (fs.existsSync(mediaDir)) copyDir(mediaDir, path.join(DOCS, "media"));
@@ -273,7 +278,7 @@ function copyRuntimeAssets() {
   // Public images (projects, profile, og-image) for relative use in docs/.
   copyDir(path.join(ROOT, "public/images"), path.join(DOCS, "images"));
   copyDir(path.join(ROOT, "public/research"), path.join(DOCS, "research"));
-  for (const file of ["og-image.png"]) {
+  for (const file of ["og-image.png", "daffa-albari-resume.pdf"]) {
     const src = path.join(ROOT, "public", file);
     if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DOCS, file));
   }
@@ -473,6 +478,13 @@ function page({ title, description, body, root = "", isHome = false, fontClass =
 ${body}
   </div>
   ${footer()}
+  ${isHome || root && !body.includes('id="experience"') ? `<button class="local-trigger" aria-label="Ask my agent" data-root="${root}" hidden><svg width="18" height="18" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/></svg><span>Ask my agent</span></button>
+   <dialog class="local-guide" aria-label="Ask my agent">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <h2>Ask about Daffa</h2>
+    <p>Prepared answers and local project search</p>
+    <div class="prompts"></div><div class="answer" aria-live="polite"></div>
+   </dialog>` : ""}
   <script src="${root}assets/journal.js" defer></script>
 </body>
 </html>
@@ -615,6 +627,7 @@ function renderHome(projects, posts, mediumPosts) {
       <div class="cover__actions reveal" style="transition-delay:210ms">
         <a href="#work" class="journal-btn">explore my work <span aria-hidden="true">↓</span></a>
         <a href="#contact" class="hand-link cover__main-link">say hi <span aria-hidden="true">→</span></a>
+        <a class="lnk resume-link" href="daffa-albari-resume.pdf">résumé ↗</a>
       </div>
       <div class="cover__meta reveal" style="transition-delay:280ms">
         <span>find me:</span>
@@ -638,60 +651,17 @@ function renderHome(projects, posts, mediumPosts) {
         <figcaption class="taped-photo__caption">${clip("taped-photo__clip")} me, probably overthinking a prompt</figcaption>
         ${spark("doodle taped-photo__spark")}
       </figure>
-      ${render(notebook.CoverNote)}
+      ${render(labArt.Challenge, {root:""})}
       ${star("doodle cover__star", "0.09")}
       ${spiral("doodle cover__spiral", "0.045")}
       ${spark("doodle cover__spark", "0.06")}
       ${coffee("doodle cover__coffee", "0.035")}
     </div>
   </div>
-  <div class="page cover__foot">
-    <span class="cover__margin-note"><span aria-hidden="true">↳</span> every good project starts as a messy note.</span>
-  </div>
+  ${render(notebook.Credentials,{root:""})}
 </section>`;
 
-  const about = `<section id="about" class="chapter chapter--about">
-  <div class="page">
-    <header class="section-head reveal">
-      <p class="eyebrow">03 · before the timeline</p>
-      <h2 class="section-title">A short page about the person <em>holding the pen</em>.${underline("section-title__underline")}</h2>
-    </header>
-    <div class="about__grid">
-      <div class="about__copy reveal">
-        <p class="lede">I build AI that earns its keep — observable, debuggable, and cheap enough to leave running. The interesting work is rarely the model; it&apos;s the plumbing around it, the failure modes, and the question of what should happen at 3 a.m. when something upstream changes.</p>
-        <p>Right now that means LLM frameworks the whole team builds on, cost-tuned inference pipelines, and knowledge-graph stacks where hallucination is a regulatory problem, not a UX one. I&apos;m happiest when the work disappears into the product — when a teammate stops thinking about &ldquo;the AI&rdquo; and just uses it.</p>
-        <p>Outside that, I&apos;ll cheerfully ship a clean React app, a mobile build, or a half-baked pixel-art weekend project. The breadth keeps the depth honest.</p>
-        ${squiggle("about__squiggle")}
-      </div>
-      <aside class="about__card note-card reveal" style="transition-delay:80ms">
-        <span class="tape tape--left" aria-hidden="true"></span>
-        <p class="eyebrow">the index card</p>
-        <dl class="about__facts">
-          <div><dt>based</dt><dd>Bandung, Indonesia · remote-friendly</dd></div>
-          <div><dt>currently</dt><dd>AI Engineer / Researcher · PT. Indonesia Indicator</dd></div>
-          <div><dt>studied</dt><dd>${esc(data.education.institution)}<span class="about__sub">${esc(data.education.degree)} · GPA ${esc(data.education.gpa)}</span></dd></div>
-        </dl>
-        ${spark("doodle-pop about__spark")}
-      </aside>
-    </div>
-    <div class="about__toolbox reveal">
-      <div class="about__toolbox-head">
-        <p class="eyebrow">things in my pencil case</p>
-        <p class="about__toolbox-note">no skill bars here — just the tools I reach for.</p>
-      </div>
-      <div class="about__skill-groups">
-        ${Object.entries(data.skills)
-          .map(
-            ([category, list]) => `<div class="about__skill-group">
-          <h3>${esc(category)}</h3>
-          <ul>${list.map((skill) => `<li>${esc(skill)}</li>`).join("")}</ul>
-        </div>`
-          )
-          .join("\n        ")}
-      </div>
-    </div>
-  </div>
-</section>`;
+  const about = render(journal.Profile,{tools:data.skills});
 
   const timeline = `<section id="story" class="chapter chapter--story">
   <div class="page">
@@ -720,7 +690,7 @@ function renderHome(projects, posts, mediumPosts) {
         <div class="milestone__content">
           <p class="milestone__kicker">${esc(m.kicker)}</p>
           <h3 class="milestone__title">${renderMilestoneHeadline(m.headline, m.accent)}</h3>
-          <p class="milestone__story">${esc(m.story)}</p>
+          <details class="fold"><summary>Story and projects</summary><p class="milestone__story">${esc(m.story)}</p>
           ${
             m.stats
               ? `<dl class="milestone__stats">${m.stats
@@ -745,7 +715,7 @@ function renderHome(projects, posts, mediumPosts) {
                 }</div>`
               : ""
           }
-        </div>
+        </details></div>
         <details class="milestone__art" data-parallax="0.02">
           <summary>${milestoneArt[m.art]}<span>margin note</span></summary>
           <p>${esc(notebook.artNotes[m.art])}</p>
@@ -754,47 +724,15 @@ function renderHome(projects, posts, mediumPosts) {
         })
         .join("\n      ")}
     </ol>
+    ${render(journal.CareerContact,{root:""})}
   </div>
 </section>`;
 
   const featured = getProjectStartingPoints(projects);
-  const projectsSection = render(notebook.FeaturedWork, { featured, count: projects.length, root: "" });
-  const playground = render(notebook.Playground, { root: "", searchProjects: projects });
+  const projectsSection = render(notebook.FeaturedWork, { featured, count: projects.length, groups:groupProjectsByTopic(projects), root: "" });
+  const playground = render(notebook.Playground, { root: "" });
 
-  const achievements = `<section id="achievements" class="chapter chapter--stamps">
-  <div class="page">
-    <header class="section-head reveal">
-      <p class="eyebrow">05 · margin notes</p>
-      <h2 class="section-title">A few <em>stamps</em> in the notebook.${underline("section-title__underline")}</h2>
-      <p class="standfirst section-head__standfirst">Competitions and certifications that taught me to ship under pressure — and to explain my choices without hiding behind jargon.</p>
-    </header>
-    <div class="stamps__grid">
-      <ol class="stamp-list">
-        ${data.achievements
-          .map(
-            (item, index) => `<li class="stamp reveal" style="transition-delay:${index * 50}ms">
-          <span class="stamp__year">${esc(item.year)}</span>
-          <div class="stamp__body"><h3 class="stamp__title">${esc(item.title)}</h3><p class="stamp__org">${esc(item.organization)}</p></div>
-          ${star("doodle-pop stamp__star")}
-        </li>`
-          )
-          .join("\n        ")}
-      </ol>
-      <aside class="stamps__card note-card reveal" style="transition-delay:120ms">
-        <span class="tape tape--left" aria-hidden="true"></span>
-        <p class="eyebrow">also on this page</p>
-        <h3 class="stamps__card-title">the degree</h3>
-        <p class="stamps__degree">${esc(data.education.institution)}<span>${esc(data.education.degree)} · ${esc(data.education.period)}</span><span>GPA ${esc(data.education.gpa)}</span></p>
-        <div class="stamps__coursework">
-          <p class="eyebrow">notable coursework</p>
-          <ul>${data.education.coursework.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
-        </div>
-        ${spark("doodle stamps__spark", "0.05")}
-        <p class="stamps__aside">&ldquo;the model is the easy part&rdquo; — a note I keep re-learning.</p>
-      </aside>
-    </div>
-  </div>
-</section>`;
+  const achievements = render(journal.Recognition,{awards:data.achievements,degree:data.education});
 
   const allPosts = [
     ...posts.map((p) => ({
@@ -812,30 +750,10 @@ function renderHome(projects, posts, mediumPosts) {
     <header class="section-head reveal">
       <p class="eyebrow">06 · notes from the desk</p>
       <h2 class="section-title">Things I learned <em>the hard way</em>.${underline("section-title__underline")}</h2>
-      <p class="standfirst section-head__standfirst">Field notes from shipping models, agents, and the messy infrastructure underneath — written here, some cross-posted from Medium.</p>
     </header>
     ${render(notebook.Lessons)}
     ${spiral("doodle notes__doodle", "0.04")}
-    ${
-      allPosts.length
-        ? `<ol class="post-list">
-      ${allPosts
-        .map(
-          (post, index) => `<li class="reveal" style="transition-delay:${Math.min(index * 50, 250)}ms">
-        <a href="${post.external ? esc(post.href) : post.href}"${
-            post.external ? ` target="_blank" rel="noopener noreferrer"` : ""
-          } class="post-row">
-          <span class="post-row__date">${esc(formatDate(post.date))}</span>
-          <span class="post-row__title">${esc(post.title)}</span>
-          <span class="post-row__read">${esc(post.readTime)}</span>
-          <span class="post-row__arrow" aria-hidden="true">→</span>
-        </a>
-      </li>`
-        )
-        .join("\n      ")}
-    </ol>`
-        : `<p class="chapter-footnote">Nothing here yet. Read everything on <a href="https://medium.com/@daffabercerita" target="_blank" rel="noopener noreferrer" class="lnk">Medium →</a></p>`
-    }
+    ${render(journal.ReadingList,{posts:allPosts})}
     <p class="chapter-footnote">the full archive lives on <a href="https://medium.com/@daffabercerita" target="_blank" rel="noopener noreferrer" class="lnk">Medium →</a></p>
   </div>
 </section>`;
@@ -866,7 +784,8 @@ function renderHome(projects, posts, mediumPosts) {
   </div>
 </section>`;
 
-  return [hero, projectsSection, playground, about, timeline, render(notebook.PullQuote), achievements, notes, contact].join("\n");
+  return [hero, projectsSection, playground, about, timeline, achievements, notes, contact].join("\n");
+
 }
 
 /* ──── work case study pages ────────────────────────────────────────── */
@@ -879,6 +798,7 @@ function renderWorkIndex(projects, fontClass) {
     <header class="work-index__head reveal">
       <p class="eyebrow">all field notes · ${projects.length} projects</p>
       <h1 class="work-index__title">Explore work <em>by topic</em>.${underline("work-index__underline")}</h1>
+      <a class="hand-link universe-link" href="../universe/index.html">explore the interactive map ↗</a>
     </header>
     <nav id="work-pt-indonesia-indicator" aria-label="Project topics" class="work-topics">
       <ul>
@@ -980,7 +900,7 @@ function renderWork(project, next, fontClass) {
     </figure>`
         : ""
     }
-    ${project.slug === "prompt-to-product-agent-platform" ? render(notebook.Architecture) : ""}
+    ${render(notebook.ProjectDemo,{slug:project.slug, root})}
     <div class="case-body reveal"><div class="prose">${project.bodyHtml}</div></div>
     ${
       project.metrics.length
@@ -1022,6 +942,7 @@ function renderWork(project, next, fontClass) {
     </section>`
         : ""
     }
+    ${render(notebook.ProjectContact,{title:project.title})}
     ${render(notebook.Signature)}
     ${
       next
@@ -1233,6 +1154,38 @@ const staticJs = `(function () {
 
 /* ──── build ────────────────────────────────────────────────────────── */
 
+async function writeExperiences(projects, fontClass) {
+  const experiences = [
+    ["break-my-ai", "Break My AI", "BreakMyAI", "Repair four simulated AI incidents."],
+    ["universe", "Engineering Universe", "Universe", "Explore how Daffa’s projects connect."],
+  ];
+  for (const [slug, title, component, description] of experiences) {
+    const props = { staticSite: true, ...(slug === "universe" && { stars: mapProjects(projects) }) };
+    await build({
+      stdin: {
+        resolveDir: ROOT,
+        loader: "tsx",
+        contents: `import { createRoot } from "react-dom/client";
+          import { ${component} } from "./src/components/lab/${component}";
+          const embedded = document.getElementById("embedded-map");
+          createRoot(embedded || document.getElementById("experience")).render(<${component} {...${JSON.stringify(props)}} embedded={!!embedded} />);`,
+      },
+      jsx: "automatic",
+      bundle: true,
+      minify: true,
+      target: "es2020",
+      outfile: path.join(DOCS, "assets", slug + ".js"),
+    });
+    writeFile(`${slug}/index.html`, page({
+      root: "../", fontClass, title: title + " — Daffa Albari", description,
+      body: `<div id="experience"><div class="experience">
+        <h1>${title}</h1>
+        <p>This interactive page requires JavaScript. <a class="lnk" href="../work/index.html">Browse project notes →</a></p>
+      </div></div><script defer src="../assets/${slug}.js"></script>`,
+    }));
+  }
+}
+
 async function main() {
   mkdir(DOCS);
 
@@ -1244,10 +1197,16 @@ async function main() {
 
   copyRuntimeAssets();
   writeFile("assets/static.css", staticCss);
-  writeFile("assets/journal.js", staticJs + `\n(${trackReading})();\n(${bindWalkthroughs})();\n(${bindProjectSearch})();\n`);
 
   const fontClass = getNextFontClass();
   const projects = readProjects();
+  const search=render(notebook.ProjectSearch,{projects,root:""});
+  writeFile("assets/journal.js", staticJs + `
+    (${trackReading})();
+    (${bindWalkthroughs})();
+    (${bindVisitors})(${JSON.stringify(process.env.NEXT_PUBLIC_METRICS_ENDPOINT || "")});
+    (${bindStaticGuide})(${suggestions},${bindProjectSearch},${JSON.stringify(search)});
+  `);
   const posts = readPosts();
   const mediumPosts = await fetchMediumPosts();
 
@@ -1264,6 +1223,7 @@ async function main() {
     })
   );
 
+  await writeExperiences(projects, fontClass);
   writeFile("work/index.html", renderWorkIndex(projects, fontClass));
 
   projects.forEach((project, i) => {
@@ -1286,3 +1246,58 @@ main().catch((err) => {
   console.error(err);
   process.exit(1);
 });
+
+function bindStaticGuide(suggestions, bindProjectSearch, search) {
+  const map = document.querySelector('input[aria-controls="project-view-panel-1"]');
+  function loadMap() {
+    if (!map.checked || document.querySelector("script[data-map]")) return;
+    const script = document.createElement("script");
+    script.dataset.map = "";
+    const container = document.getElementById("embedded-map");
+    container.textContent = "Drawing the map…";
+    script.onerror = () => {
+      container.textContent = "The map could not load. Try the project list or open Engineering Universe.";
+      script.remove();
+    };
+    script.src = "assets/universe.js";
+    document.head.append(script);
+  }
+  if (map) {
+    map.addEventListener("change", loadMap);
+    loadMap();
+  }
+  const open = document.querySelector(".local-trigger");
+  if (!open) return;
+  const root = open.dataset.root;
+  const dialog = document.querySelector(".local-guide");
+  const answer = dialog.querySelector(".answer");
+  open.hidden = false;
+  open.onclick = () => {
+    if (!dialog.querySelector(".project-search")) {
+      dialog.insertAdjacentHTML("beforeend", search);
+      dialog.querySelectorAll(".project-search a").forEach((a) => (a.href = root + a.getAttribute("href")));
+      bindProjectSearch();
+    }
+    answer.replaceChildren();
+    dialog.querySelector(".prompts").replaceChildren(
+      ...suggestions().map(([question, copy, path]) => {
+        const button = document.createElement("button");
+        button.textContent = question;
+        button.onclick = () => {
+          const link = document.createElement("a");
+          link.className = "lnk";
+          link.textContent = path === "#contact" ? "Email Daffa →" : "Read more →";
+          link.href =
+            path === "#contact"
+              ? "mailto:daffaa.albari@gmail.com"
+              : root + (path.startsWith("#") ? "index.html" + path : path + "/index.html");
+          link.onclick = () => dialog.close();
+          answer.replaceChildren(copy, " ", link);
+        };
+        return button;
+      }),
+    );
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+}

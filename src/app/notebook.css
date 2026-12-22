@@ -38,21 +38,18 @@
   rotate: -7deg;
 }
 .cat-note svg { width: 6rem; position: absolute; top: 1.2rem; left: -.55rem; }
-.cover .cover__note { width: min(95%, 14rem); margin-top: var(--space-lg); }
-.cover__note summary, .milestone__art summary, .lessons summary {
+.milestone__art summary, .lessons summary {
   cursor: pointer;
   list-style: none;
 }
-:is(.cover__note,.milestone__art,.lessons) summary::-webkit-details-marker { display: none; }
-.cover__note summary::after, .lessons summary::after, .milestone__art summary span::after {
+:is(.milestone__art,.lessons) summary::-webkit-details-marker { display: none; }
+.lessons summary::after, .milestone__art summary span::after {
   content: " +";
   font-family: var(--font-mono);
 }
-:is(.cover__note,.milestone__art,.lessons details)[open] summary::after,
+:is(.milestone__art,.lessons details)[open] summary::after,
 .milestone__art[open] summary span::after { content: " −"; }
 .milestone__art[open] summary::after { content: none; }
-.cover__note[open] p { font: .86rem/1.5 var(--font-body); margin-top: var(--space-xs); }
-.cover__note summary:focus-visible { outline-color: white; }
 .ink-signature { width: 8rem; margin: var(--space-lg) 0; rotate: -5deg; }
 
 /* A single radio group per example. The selected panel follows the entire
@@ -114,7 +111,7 @@
 .spread-text h3 a:hover { color: var(--color-accent); }
 .spread-text p + p { margin-top: .8rem; }
 .spread-text .hand-link { margin-top: var(--space-md); }
-.plate-label, .milestone__art summary span, .pull-quote figcaption {
+.plate-label, .milestone__art summary span {
   font: 500 .74rem/1.5 var(--font-mono);
   text-transform: uppercase;
   letter-spacing: .06em;
@@ -238,13 +235,6 @@
 .lab .section-title em, .lab .lnk:hover { color: #aab4ff; }
 .lab .section-head > p:last-child { margin-top: var(--space-md); }
 .lab .section-head { margin-bottom: var(--space-lg); }
-.lab-tabs > .switcher-row > .choice > label { border-color: transparent; font-size: 1rem; }
-.lab-tabs > .switcher-row > .choice > .choice-body {
-  border-top: 1px solid #535979;
-  padding-top: var(--space-lg);
-  min-height: 22rem;
-}
-.lab-tabs .switcher { --choice-fill: #aab4ff; color: #dfe2ff; }
 .lab .lab-intro { margin-bottom: var(--space-sm); max-width: 42rem; }
 .lab h3 {
   color: inherit;
@@ -257,7 +247,6 @@
 .retrieval .plate-label { margin-bottom: .5rem; }
 .retrieval blockquote { font: italic 1.5rem/1.3 var(--font-editorial); margin-bottom: .7rem; }
 .retrieval a { font-size: .85rem; }
-.ask-demo > .hand-link { margin-top: var(--space-lg); }
 .project-search { max-width: 42rem; margin-top: var(--space-lg); }
 .project-search > label { font-size: .9rem; }
 .project-search > div { margin-block: .65rem; display: flex; flex-wrap: wrap; gap: .8rem; }
@@ -337,10 +326,6 @@
 .milestone__art summary { text-align: center; }
 .milestone__art summary span { color: var(--color-accent); font-size: .67rem; }
 .milestone__art p { font: italic 1.04rem/1.4 var(--font-editorial); }
-.pull-quote { background: var(--color-feature); color: white; padding-block: clamp(4rem, 9vw, 8rem); }
-.pull-quote blockquote { font: italic clamp(2.3rem, 5.3vw, 4.6rem)/1.07 var(--font-editorial); letter-spacing: -.04em; }
-.pull-quote em { text-decoration: underline; text-decoration-thickness: .05em; text-underline-offset: .14em; }
-.pull-quote figcaption { margin-top: var(--space-lg); }
 .lessons { margin: 0 0 var(--space-xl); }
 .lessons details { border-top: var(--rule-ink); padding-block: var(--space-md); }
 .lessons summary { display: flex; justify-content: space-between; font: 700 clamp(1.15rem, 2vw, 1.5rem)/1.3 var(--font-display); letter-spacing: -.03em; }
@@ -357,22 +342,18 @@
   .spread .spread-plate { order: -1; }
   .brief-demo, .community-demo { padding: clamp(1.1rem, 6vw, 3rem); }
   .network { max-width: 30rem; margin-inline: auto; }
-  .lab-tabs > .switcher-row > .choice > label { font-size: .88rem; padding-inline: .7rem; }
 }
 @media (max-width: 580px) {
   .cover .cover__title { font-size: 11vw; }
   .cover .cover__actions { margin-top: var(--space-md); }
-  .cover .cover__note { margin-inline: auto; }
   .cover .cover__main-link, .cover .journal-btn { padding-inline: .85rem; }
   .choice > label { padding: .5rem .64rem; font-size: .76rem; }
   .network { margin-bottom: 7.8rem; }
   .crop-demo img { object-position: 64% center; }
   .crop-demo { padding-inline: .8rem; }
   .spread:first-of-type h3 { font-size: 9vw; }
-  .cover .cover__foot { padding-inline: var(--space-lg); text-align: center; }
   .node-map .choice > label { font-size: .7rem; padding-inline: .52rem; }
   .retrieval { grid-template-columns: 1fr; }
-  .lab-tabs > .switcher-row > .choice > label { flex: 1 1 45%; }
   .wiring .choice > label { padding-inline: .4rem; font-size: .7rem; }
   .wiring .switcher-row { gap: 1.1rem; }
   .wiring .choice:not(:last-child) > label::after { left: calc(100% + .16rem); }

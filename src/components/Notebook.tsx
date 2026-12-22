@@ -21,27 +21,26 @@ export function PortraitInk() {
         </svg>
       </span>
       <svg className="portrait-ink" aria-hidden="true" viewBox="0 0 310 310">
-        <path
-          pathLength="1"
-          d="M4 35 Q0 183 5 307 Q155 304 306 308 Q302 167 308 4 Q174 7 3 3 L2 56"
-        />
+        <path pathLength="1" d="M4 35 Q0 183 5 307 Q155 304 306 308 Q302 167 308 4 Q174 7 3 3 L2 56" />
       </svg>
     </>
   );
 }
 
-export function CoverNote() {
+export function Credentials({ root = "/" }: { root?: string }) {
+  const farm = root ? "/work/agrimate" : "work/agrimate/index.html";
   return (
-    <details className="sticky-note cover__note">
-      <summary>
-        <span className="tape tape--note" aria-hidden="true" />
-        What if the Wi-Fi drops?
-      </summary>
-      <p>
-        On a long build, I want to reopen the project and see which files were saved. Reconnecting
-        should never launch a second build.
-      </p>
-    </details>
+    <nav className="page credentials" aria-label="Career highlights">
+      <a href={farm}>
+        <strong>Microsoft Imagine Cup</strong> International Top 20 · 2024 ↗
+      </a>
+      <a href={farm}>
+        <strong>APICTA Hong Kong</strong> Merit Award ↗
+      </a>
+      <a href="#bangkit">
+        <strong>TensorFlow Developer</strong> Certified · 2023 ↓
+      </a>
+    </nav>
   );
 }
 
@@ -131,11 +130,7 @@ function BriefDemo() {
             <div key="preview" className="mini-page">
               <label>
                 Preview · edit the title
-                <input
-                  aria-label="Reading room title"
-                  maxLength={32}
-                  defaultValue="The Reading Room"
-                />
+                <input aria-label="Reading room title" maxLength={32} defaultValue="The Reading Room" />
               </label>
               <p>A quiet hour with a book, every Sunday.</p>
               <span>
@@ -256,10 +251,14 @@ function CropDemo({ root }: { root: string }) {
 export function FeaturedWork({
   featured,
   count,
+  groups,
+  mapSlot,
   root = "/",
 }: {
   featured: ProjectMeta[];
   count: number;
+  groups: { id: string; label: string; featured: ProjectMeta[]; compact: ProjectMeta[] }[];
+  mapSlot?: ReactNode;
   root?: string;
 }) {
   const work = (slug = "") =>
@@ -270,43 +269,96 @@ export function FeaturedWork({
         <header className="section-head reveal">
           <p className="eyebrow">01 · selected projects</p>
           <h2 className="section-title">
-            Three things <em>I helped build.</em>
+            Things <em>I helped build.</em>
           </h2>
         </header>
-        {featured.map((p) => (
-          <article key={p.slug} className="spread reveal">
-            <div className="spread-text">
-              <p className="plate-label">
-                {p.company} · {p.year}
-              </p>
-              <h3>
-                <a href={work(p.slug)}>{p.title}</a>
-              </h3>
-              <p>{p.lede}</p>
-              <p>{p.description}</p>
-              <a href={work(p.slug)} className="hand-link">
-                read the field note →
-              </a>
-            </div>
-            <div className="spread-plate">
-              {p.slug === "prompt-to-product-agent-platform" ? (
-                <BriefDemo />
-              ) : p.slug === "socialabs" ? (
-                <CommunityDemo />
-              ) : p.slug === "agrimate" ? (
-                <CropDemo root={root} />
-              ) : (
-                <em>{p.category}</em>
-              )}
-            </div>
-          </article>
-        ))}
-        <div className="projects-foot reveal">
+        <Switcher
+          name="project-view"
+          legend="Browse projects"
+          style="project-views"
+          choices={[
+            [
+              "Featured",
+              <div key="featured">
+                {featured.map((p) => (
+                  <article key={p.slug} className="spread reveal" data-context={p.slug}>
+                    <div className="spread-text">
+                      <p className="plate-label">
+                        {p.company} · {p.year}
+                      </p>
+                      <h3>
+                        <a href={work(p.slug)}>{p.title}</a>
+                      </h3>
+                      <p>{p.lede}</p>
+                      <p>{p.description}</p>
+                      <a href={work(p.slug)} className="hand-link">
+                        read the field note →
+                      </a>
+                    </div>
+                    <div className="spread-plate">
+                      {p.slug === "prompt-to-product-agent-platform" ? (
+                        <BriefDemo />
+                      ) : p.slug === "socialabs" ? (
+                        <CommunityDemo />
+                      ) : p.slug === "agrimate" ? (
+                        <CropDemo root={root} />
+                      ) : (
+                        <em>{p.category}</em>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>,
+            ],
+            [
+              "Interactive map",
+              <div key="map">
+                <div className="map-caption">
+                  <p>Pick a star to see which projects share tools and ideas.</p>
+                  <a className="lnk" href={root ? "/universe" : "universe/index.html"}>
+                    open Engineering Universe ↗
+                  </a>
+                </div>
+                {mapSlot ?? (
+                  <div id="embedded-map">
+                    <noscript>Enable JavaScript to use the map, or choose the project list.</noscript>
+                  </div>
+                )}
+              </div>,
+            ],
+            [
+              `All ${count} projects`,
+              <div key="all" className="directory">
+                <nav aria-label="Jump to project topic">
+                  {groups.map((g) => (
+                    <a key={g.id} className="lnk" href={"#topic-" + g.id}>
+                      {g.label} ↓
+                    </a>
+                  ))}
+                </nav>
+                {groups.map((g) => (
+                  <section key={g.id} id={"topic-" + g.id}>
+                    <h3>{g.label}</h3>
+                    {[...g.featured, ...g.compact].map((p) => (
+                      <a key={p.slug} href={work(p.slug)}>
+                        <b>{p.title} ↗</b>
+                        <span>
+                          {p.company} · {p.year}
+                        </span>
+                      </a>
+                    ))}
+                  </section>
+                ))}
+              </div>,
+            ],
+          ]}
+        />
+        <div className="projects-foot">
           <a className="hand-link" href={work()}>
             browse all {count} projects by topic →
           </a>
-          <a className="lnk" href="https://github.com/daaffalbari">
-            more experiments on GitHub ↗
+          <a className="lnk" href="mailto:daffaa.albari@gmail.com?subject=Project%20idea">
+            have a project in mind? email me →
           </a>
         </div>
       </div>
@@ -401,7 +453,7 @@ function Retrieval({ root }: { root: string }) {
           <div>
             <p className="plate-label">Retrieved passage</p>
             <blockquote>“{excerpt}”</blockquote>
-            <a className="lnk" href={root + "work/" + slug + (root ? "" : "/index.html")}>
+            <a className="lnk" href={root + "work/" + slug + (root === "/" ? "" : "/index.html")}>
               {source} ↗
             </a>
           </div>
@@ -443,7 +495,7 @@ function KnowledgeMap() {
   );
 }
 
-function ProjectSearch({ projects }: { projects: ProjectMeta[] }) {
+export function ProjectSearch({ projects, root }: { projects: ProjectMeta[]; root: string }) {
   return (
     <form className="project-search" role="search" hidden>
       <label htmlFor="field-question">Search project notes on this device</label>
@@ -463,7 +515,7 @@ function ProjectSearch({ projects }: { projects: ProjectMeta[] }) {
       <ul>
         {projects.map(({ slug, title, category, company, stack, description, role }) => (
           <li hidden key={slug} data-keywords={[company, category, ...stack].join(" ")}>
-            <a className="lnk" href={`work/${slug}/index.html`}>
+            <a className="lnk" href={`${root}work/${slug}/index.html`}>
               {title} ↗
             </a>
             <p>
@@ -476,86 +528,75 @@ function ProjectSearch({ projects }: { projects: ProjectMeta[] }) {
   );
 }
 
-export function Playground({
-  onOpenChat,
-  root = "/",
-  searchProjects,
-}: {
-  onOpenChat?: () => void;
-  root?: string;
-  searchProjects?: ProjectMeta[];
-}) {
+export function Playground({ root = "/" }: { root?: string }) {
   return (
     <section className="chapter lab" id="playground">
-      <div className="page">
+      <div id="experiments" className="page">
         <header className="section-head">
           <p className="eyebrow">02 · AI playground</p>
           <h2 className="section-title">
             Under <em>the hood.</em>
           </h2>
-          <p>Try a few interactive examples. These use prepared data and run in your browser.</p>
         </header>
-        <Switcher
-          name="lab"
-          legend="Choose a demonstration"
-          style="lab-tabs"
-          choices={[
-            [
-              "Explore RAG",
-              <div key="rag">
-                <p className="lab-intro">
-                  Retrieval-augmented generation (RAG) starts with a question, looks up a relevant
-                  passage and uses it to answer. Pick an example.
-                </p>
-                <Retrieval root={root} />
-              </div>,
-            ],
-            [
-              "Agent run",
-              <div key="agent">
-                <h3>Build a reading room signup page.</h3>
-                <Architecture />
-              </div>,
-            ],
-            ["Knowledge graph", <KnowledgeMap key="graph" />],
-            [
-              "Ask my agent",
-              <div key="ask" className="ask-demo">
-                <h3>What would you like to know?</h3>
-                <Switcher
-                  name="questions"
-                  legend="Prepared answers about Daffa"
-                  choices={[
-                    [
-                      "Current role",
-                      "I’m an AI engineer and researcher at PT. Indonesia Indicator. I work on agent runtimes and the infrastructure behind them.",
-                    ],
-                    [
-                      "Research",
-                      "I co-authored research on how retrieved evidence can help a model answer questions about election discussions. Read the SociaLabs field note for the details.",
-                    ],
-                    [
-                      "Early work",
-                      "At UNIKOM CODELABS I worked on social analytics, crop disease detection and a poultry barn monitor.",
-                    ],
-                  ]}
-                />
-                {searchProjects && <ProjectSearch projects={searchProjects} />}
-                {onOpenChat ? (
-                  <button type="button" className="hand-link" onClick={onOpenChat}>
-                    open live chat →
-                  </button>
-                ) : (
-                  <a className="hand-link" href="#contact">
-                    ask Daffa another question →
-                  </a>
-                )}
-              </div>,
-            ],
-          ]}
-        />
+        <a className="game-invite" href={root ? "/break-my-ai" : "break-my-ai/index.html"}>
+          <span>
+            <b>Break My AI</b> Trigger a failure, inspect the logs and fix it. Four simulated incidents.
+          </span>
+          <strong>Play now →</strong>
+        </a>
+        <h3 className="demo-title">Where did that answer come from?</h3>
+        <p className="lab-intro">
+          Choose a question to see retrieval-augmented generation (RAG) at work. These examples use
+          prepared passages.
+        </p>
+        <Retrieval root={root} />
+        <div className="demo-links">
+          <a
+            className="lnk"
+            href={root + "work/prompt-to-product-agent-platform" + (root ? "" : "/index.html") + "#demo"}
+          >
+            follow an agent run →
+          </a>
+          <a
+            className="lnk"
+            href={root + "work/knowledge-graph-reasoning" + (root ? "" : "/index.html") + "#demo"}
+          >
+            explore a knowledge graph →
+          </a>
+        </div>
       </div>
     </section>
+  );
+}
+
+export function ProjectDemo({ slug, root = "/" }: { slug: string; root?: string }) {
+  if (slug === "prompt-to-product-agent-platform")
+    return (
+      <div id="demo">
+        <Architecture />
+      </div>
+    );
+  if (slug !== "socialabs" && slug !== "knowledge-graph-reasoning") return null;
+  return (
+    <section id="demo" className="lab project-demo">
+      <h2 className="demo-title">
+        {slug === "socialabs"
+          ? "Try retrieval with a sample question"
+          : "Explore a sample knowledge graph"}
+      </h2>
+      {slug === "socialabs" ? <Retrieval root={root} /> : <KnowledgeMap />}
+    </section>
+  );
+}
+
+export function ProjectContact({ title }: { title: string }) {
+  return (
+    <a
+      className="hand-link project-contact"
+      href={"mailto:daffaa.albari@gmail.com?subject=" + encodeURIComponent("About " + title)}
+    >
+      Ask me about this project →
+    </a>
   );
 }
 
@@ -565,30 +606,17 @@ export function Lessons() {
       <details>
         <summary>A frozen preview can hide a finished build.</summary>
         <p>
-          When the connection drops, I check the saved files and the last completed step before
-          retrying a tool. Otherwise the same edit can run twice.
+          When the connection drops, I check the saved files and the last completed step before retrying
+          a tool. Otherwise the same edit can run twice.
         </p>
       </details>
       <details>
         <summary>A confident answer can outrun its sources.</summary>
         <p>
-          In the SociaLabs research, we narrowed each question, retrieved passages and asked the
-          model to flag gaps. A topic label alone can’t tell you what people said.
+          In the SociaLabs research, we narrowed each question, retrieved passages and asked the model to
+          flag gaps. A topic label alone can’t tell you what people said.
         </p>
       </details>
     </div>
-  );
-}
-
-export function PullQuote() {
-  return (
-    <figure className="pull-quote">
-      <div className="page">
-        <blockquote>
-          “A model is only useful if someone can actually use it <em>in the field.</em>”
-        </blockquote>
-        <figcaption>From my first lab · UNIKOM CODELABS</figcaption>
-      </div>
-    </figure>
   );
 }
