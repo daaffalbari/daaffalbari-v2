@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   // serverless function, or the reads 404 in production.
   outputFileTracingIncludes: {
     "/api/chat": ["./src/content/**/*"],
+    "/api/articles": ["./src/content/posts/**"],
     "/work/[slug]": ["./src/content/**/*"],
     "/blog/[slug]": ["./src/content/**/*"],
     "/keystatic/medium": ["./src/content/posts/**"],
