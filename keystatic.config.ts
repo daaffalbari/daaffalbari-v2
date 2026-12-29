@@ -214,7 +214,7 @@ export default config({
         }),
         draft: fields.checkbox({
           label: "Draft",
-          description: "Drafts are hidden from the live site.",
+          description: "Drafts are hidden from the live site. After publishing, visit /keystatic/medium to prepare your Medium copy.",
           defaultValue: false,
         }),
         excerpt: fields.text({

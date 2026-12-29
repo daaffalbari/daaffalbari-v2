@@ -1,0 +1,16 @@
+.desk { max-width: 48rem; padding-block: calc(var(--nav-height) + 3rem) 6rem; }
+.desk h1 { font: 900 clamp(2rem, 6vw, 3.5rem)/1.05 var(--font-display); letter-spacing: -.045em; margin: 1.5rem 0; }
+.desk h2 { font: 750 1.35rem/1.25 var(--font-display); margin: .6rem 0 1rem; }
+.sheet { padding: clamp(1rem, 4vw, 2rem); border: 1px solid var(--color-ink); border-radius: 16px; background: var(--color-paper); margin-bottom: 2.5rem; }
+.sheet p + p, .sheet details { margin-top: .75rem; }
+.sheet summary { cursor: pointer; text-decoration: underline; }
+.sheet label, .sheet details, .sheet p[role] { font-size: .9rem; }
+.sheet label { display: block; margin-top: 1rem; }
+.sheet input { display: block; width: 100%; padding: .55rem; background: var(--color-paper-2); border: 1px solid var(--color-rule-strong); border-radius: 6px; font-size: 1rem; }
+.actions { margin: 1.25rem 0 .6rem; display: flex; flex-wrap: wrap; gap: .6rem; }
+.actions > * { cursor: pointer; font-weight: 600; padding: .7rem 1rem; border: 1px solid; border-radius: 2rem; }
+.actions a { color: var(--color-accent-ink); background: var(--color-accent); border-color: var(--color-accent); }
+.row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; border-top: 1px solid var(--color-rule); padding: .9rem 0; }
+.row span { flex: 1 1 16rem; }
+.row small { font-family: var(--font-mono); }
+.row:hover, .row[aria-current] { color: var(--color-accent); }

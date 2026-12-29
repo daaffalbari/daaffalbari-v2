@@ -1,3 +1,4 @@
+import { isMirror } from "@/lib/post-mirrors.mjs";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getMediumPostBySlug, getMediumPosts, calculateReadTime } from "@/lib/medium";
@@ -71,10 +72,9 @@ export async function generateStaticParams() {
     getCmsPosts(),
     getMediumPosts(20),
   ]);
-  const cmsSlugs = new Set(cmsPosts.map((p) => p.slug));
   const slugs = [
     ...cmsPosts.map((p) => p.slug),
-    ...mediumPosts.map((p) => p.slug).filter((s) => !cmsSlugs.has(s)),
+    ...mediumPosts.filter((p) => !isMirror(cmsPosts, p)).map((p) => p.slug),
   ];
   return slugs.map((slug) => ({ slug }));
 }

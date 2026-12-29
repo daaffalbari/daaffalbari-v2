@@ -1,0 +1,31 @@
+name: Publish new articles to Medium
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/content/posts/*.mdoc"]
+
+permissions:
+  contents: write # Reserve a per-article tag before making a non-repeatable POST.
+
+jobs:
+  medium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/medium.test.mjs
+      - name: Prepare import or publish to the connected Medium account
+        run: node scripts/publish-medium.mjs
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          MEDIUM_INTEGRATION_TOKEN: ${{ secrets.MEDIUM_INTEGRATION_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

@@ -19,6 +19,7 @@ import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { bindWalkthroughs, trackReading } from "../src/lib/notebook-motion.mjs";
+import { isMirror } from "../src/lib/post-mirrors.mjs";
 import { researchVisualConfig } from "../src/lib/research-visuals.mjs";
 import { getProjectStartingPoints, groupProjectsByTopic } from "../src/lib/project-topics.mjs";
 
@@ -742,7 +743,7 @@ function renderHome(projects, posts, mediumPosts) {
       readTime: p.readTime,
       external: false,
     })),
-    ...mediumPosts,
+    ...mediumPosts.filter((post) => !isMirror(posts, post)),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const notes = `<section id="notes" class="chapter chapter--notes">

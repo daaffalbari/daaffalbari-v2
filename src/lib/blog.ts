@@ -1,3 +1,4 @@
+import { isMirror } from "./post-mirrors.mjs";
 export type PostSource = "cms" | "medium";
 
 /** Shared shape for the blog index — both CMS posts and Medium posts map to this. */
@@ -19,8 +20,7 @@ export function mergeAndSortPosts(
   cms: PostListItem[],
   medium: PostListItem[]
 ): PostListItem[] {
-  const cmsSlugs = new Set(cms.map((p) => p.slug));
-  const merged = [...cms, ...medium.filter((p) => !cmsSlugs.has(p.slug))];
+  const merged = [...cms, ...medium.filter((p) => !isMirror(cms, p))];
   return merged.sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   );
