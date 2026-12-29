@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does “its” refer to?</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.4 system-ui, sans-serif;
+    color: #171923;
+    --blue: #2035cd;
+    --orange: #a23c07;
+  }
+  main {
+    background: #fff;
+    border: 1px solid #9699a4;
+    border-radius: 14px;
+    padding: 16px 10px;
+    text-align: center;
+  }
+  fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+  legend { margin: 0 auto 12px; font: bold 21px Georgia, serif; }
+  label {
+    position: relative;
+    display: inline-block;
+    padding: 10px clamp(9px, 3vw, 20px);
+    border: 1px solid #b7bac6;
+    border-radius: 30px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  label:hover { border-color: #171923; }
+  label:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 3px; }
+  label:has(:checked) { background: #171923; border-color: #171923; color: white; }
+  .diagram {
+    max-width: 520px;
+    margin: 10px auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 68px 36px 68px;
+    align-items: center;
+    justify-items: center;
+    font: bold clamp(15px, 4vw, 21px) Georgia, serif;
+  }
+  .arc {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    font: 600 13px/20px system-ui, sans-serif;
+  }
+  .five { grid-area: 1 / 1 / 2 / 3; color: var(--blue); }
+  .six { grid-area: 3 / 2 / 4 / 4; color: var(--orange); }
+  svg { width: 100%; height: 48px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .diagram span { grid-row: 2; padding: 5px 6px; border-radius: 6px; }
+  .law { background: #e3e8ff; color: var(--blue); }
+  .its { background: #ececf0; }
+  .application { background: #ffeadb; color: var(--orange); }
+  fieldset:has(#five:checked) .six,
+  fieldset:has(#six:checked) .five { visibility: hidden; }
+  fieldset:has(#five:checked) .application,
+  fieldset:has(#six:checked) .law { background: transparent; color: #777; }
+  p { margin: 0; font-size: 14px; }
+  .single, fieldset:has(.single-head:checked) .both { display: none; }
+  fieldset:has(#five:checked) .reference,
+  fieldset:has(#six:checked) .phrase { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <fieldset>
+    <legend>What does “its” refer to?</legend>
+    <label><input type="radio" name="head" checked>Both</label>
+    <label><input type="radio" name="head" id="five" class="single-head">Head 5</label>
+    <label><input type="radio" name="head" id="six" class="single-head">Head 6</label>
+    <div class="diagram" aria-hidden="true">
+      <div class="arc five">
+        Head 5
+        <svg viewBox="0 0 240 48" preserveAspectRatio="none">
+          <path d="M180 44 C180 -8 60 -8 60 44 M54 36 L60 44 L66 36"/>
+        </svg>
+      </div>
+      <span class="law">Law</span>
+      <span class="its">its</span>
+      <span class="application">application</span>
+      <div class="arc six">
+        <svg viewBox="0 0 240 48" preserveAspectRatio="none">
+          <path d="M60 4 C60 56 180 56 180 4 M174 12 L180 4 L186 12"/>
+        </svg>
+        Head 6
+      </div>
+    </div>
+    <div aria-live="polite">
+      <p class="both">Head 5 links “its” to “Law”. Head 6 links it to “application”.</p>
+      <p class="single reference">What’s being applied? Follow “its” back to “Law”.</p>
+      <p class="single phrase">“Its” sits next to the noun it modifies, “application”.</p>
+    </div>
+  </fieldset>
+</main>
+</body>
+</html>

@@ -1,0 +1,245 @@
+---
+title: How to add interactive diagrams to your chatbot with OpenUI
+publishedAt: 2026-12-29
+draft: false
+excerpt: >-
+  I was reading a ChatGPT explanation of Transformers when I found myself
+  switching between two attention heads. Here’s how to build that little
+  interaction in a React chat app.
+coverAlt: ""
+tags:
+  - OpenUI
+  - React
+  - Generative UI
+---
+I was asking ChatGPT about *Attention Is All You Need* in Indonesian.
+Somewhere in the middle of the answer, I stopped reading and started
+clicking **Head 5**, **Head 6**, then **Keduanya** (both).
+
+The whole thing was about one word in this sentence.
+
+> The Law will never be perfect, but **its** application should be just.
+
+“Its” refers to the law. I knew that much. What I couldn’t quite picture
+was how two attention heads could look at the same word and pick up
+different connections.
+
+[![ChatGPT explaining self-attention in Indonesian, with buttons to show two paths from “its” separately or together](../../images/blog/body/chatgpt-attention-heads.png)](../../images/blog/body/chatgpt-attention-heads.png)
+
+A little further down, ChatGPT gave me a [table and a flowchart](../../images/blog/body/chatgpt-query-key-value.png)
+explaining queries, keys and values.
+You can see what I was typing at the bottom. I wanted to play through the
+whole thing, starting with a sentence and ending with the next token.
+
+I kept coming back to those three buttons, though. Usually I’d type
+“wait, can you show me just the second one?” This time I could click it.
+
+## Try it on the word “its”
+
+Each attention head gives the words in a sentence its own set of
+weights. Think of a weight here as how much one word draws on another
+for context.
+
+Pick **Head 6**. You get the two words you’d read together, “its
+application”. Now pick **Head 5**. What’s being applied? You have to
+go almost all the way back to the start of the sentence.
+
+{% researchVisual visual="attention-heads" /%}
+
+I’ve kept three words and drawn one arrow per head, following the sketch
+in the chat. [Figure 4 in the paper](https://arxiv.org/pdf/1706.03762#page=14)
+shows the attention patterns for an example in the fifth encoder layer.
+The arrows here are a reading aid. They don’t show measured weights or
+tell us what every head numbered 5 or 6 does.
+
+## What should the model send?
+
+I don’t know how ChatGPT built that reply. For my version I used
+[OpenUI](https://www.openui.com/docs). The useful bit for an existing
+chat app is that you can give the model a small vocabulary of components.
+It can put a diagram next to a paragraph when the question calls for one.
+
+Say I ask, “What does ‘its’ refer to?” A perfectly good reply fits on one line.
+
+```text
+root = Reply("It refers to the law.")
+```
+
+Now I ask, “Can you show me the two heads?” I’d like to receive this
+instead.
+
+```text
+root = Reply("Start with Head 6, then try Head 5.", diagram)
+diagram = AttentionHeads()
+```
+
+That’s [OpenUI Lang](https://www.openui.com/docs/openui-lang).
+The first line gives the renderer a place to put the explanation. The
+second fills in the diagram. The word `diagram` connects the two lines.
+
+The empty parentheses are deliberate. This drawing only makes sense
+for one sentence. If I let the model pass in any sentence it liked, I’d
+eventually end up drawing an arrow to “Law” in a sentence about a cat.
+
+## Give React the drawing
+
+I put the [diagram in a small HTML file](../../research/attention-heads.html).
+It uses radio buttons and CSS to show and hide the arrows. You can save
+that file as `public/research/attention-heads.html` in a Next.js app and
+open it on its own. It’s the same file you just tried above.
+
+For the chat version, I used React 19 and the following packages.
+
+```sh
+npm install @openuidev/react-lang@1.4.3 zod@4
+```
+
+Here’s the component library in `library.tsx`. The diagram has no inputs.
+The reply takes a sentence and, optionally, a reference to the diagram.
+
+```tsx
+import { createLibrary, defineComponent } from "@openuidev/react-lang"
+import { z } from "zod/v4"
+
+const AttentionHeads = defineComponent({
+  name: "AttentionHeads",
+  description: "Compare heads 5 and 6 for 'its' in the Law example.",
+  props: z.object({}),
+  component: () => (
+    <iframe
+      title="Compare attention heads for the word its"
+      src="/research/attention-heads.html"
+      width="100%"
+      height={348}
+      style={{ border: 0 }}
+      sandbox=""
+    />
+  ),
+})
+
+const Reply = defineComponent({
+  name: "Reply",
+  description: "A short answer with an optional diagram.",
+  props: z.object({
+    text: z.string(),
+    diagram: z.optional(AttentionHeads.ref),
+  }),
+  component: ({ props, renderNode }) => (
+    <div>
+      <p>{props.text}</p>
+      {props.diagram && renderNode(props.diagram)}
+    </div>
+  ),
+})
+
+export const library = createLibrary({
+  components: [Reply, AttentionHeads],
+  root: "Reply",
+})
+```
+
+The order of those two fields matters. OpenUI uses their position, so
+`Reply("...", diagram)` maps to `text` first and `diagram` second.
+`renderNode` looks up the component behind that reference.
+
+An iframe was handy here because I already had a standalone drawing.
+If you have a React chart in your app, you can return it directly from
+`component`.
+
+## Try the reply before calling a model
+
+I like to start with a saved response. If the diagram doesn’t appear,
+I can fix the rendering without touching a prompt. Here’s my
+`AssistantReply.tsx`.
+
+```tsx
+"use client"
+
+import { Renderer } from "@openuidev/react-lang"
+import { library } from "./library"
+
+const sample = `root = Reply("Try Head 6 first.", diagram)
+diagram = AttentionHeads()`
+
+export function AssistantReply({
+  content = sample,
+  streaming = false,
+}) {
+  return (
+    <Renderer
+      library={library}
+      response={content}
+      isStreaming={streaming}
+    />
+  )
+}
+```
+
+Render `<AssistantReply />` in a page. Then remove the second argument
+from `Reply` and delete the line starting with `diagram =`. You should
+see just the paragraph. That’s a useful check before you wire it into
+chat, because most questions won’t need this drawing.
+
+## Connect it to the chat stream
+
+The model still needs to learn what `Reply` and `AttentionHeads` mean.
+OpenUI can write those instructions from the component definitions.
+I ran into a snag here. The React package imports browser-side React
+APIs that aren’t available in a React Server Components environment.
+So I generate the prompt in a small Node script, `make-prompt.ts`, next
+to `library.tsx`.
+
+```ts
+import { writeFileSync } from "node:fs"
+import { library } from "./library"
+
+const systemPrompt = library.prompt({
+  preamble: "You help readers understand the Transformer paper.",
+  additionalRules: [
+    "Use AttentionHeads only to illustrate 'its' in the Law example.",
+    "For other questions, answer with text in Reply.",
+  ],
+})
+
+writeFileSync("prompt.json", JSON.stringify({ systemPrompt }))
+```
+
+Run `npx tsx make-prompt.ts` from that directory. Repeat it whenever
+you change the component definitions or rules. Your chat route can now
+import `systemPrompt` from the JSON file without importing React.
+
+In a chat API that takes a list of messages, I’d send the instructions
+first, followed by the conversation so far.
+
+```ts
+const messages = [
+  { role: "system", content: systemPrompt },
+  ...history,
+  { role: "user", content: question },
+]
+```
+
+Keep the original OpenUI Lang in the assistant’s history. If the next
+question is “Can you explain the second one?”, the model needs to know
+what the reader just saw.
+
+There’s one small detail in the browser that’s easy to miss. Suppose
+your chat client gets two chunks. The first ends in `dia` and the next
+starts with `gram`. The [renderer](https://www.openui.com/docs/openui-lang/renderer)
+needs the whole reply so far. If you already append each text chunk to
+the current message, you have what you need.
+
+```tsx
+<AssistantReply content={message.content} streaming={isGenerating} />
+```
+
+Use that for the assistant message you’re receiving. Leave the reader’s
+own messages alone. Once the stream ends, set `streaming` to false.
+I’d also keep a plain text fallback for a reply that fails to parse.
+In a local test, I gave the renderer a component name I hadn’t registered.
+I got an empty message.
+
+The part I like most is what happens on the *next* click. Switch from
+Head 5 to Head 6 ten times and you’ll still have one assistant message.
+The model picked the drawing once. After that, you’re just reading it
+at your own pace.

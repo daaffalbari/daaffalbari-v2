@@ -1,6 +1,7 @@
 import Markdoc from "@markdoc/markdoc";
 
 export const researchVisuals = [
+  { label: "Compare two attention heads for the word “its”", value: "attention-heads", height: 348 },
   { label: "Topic coherence comparison", value: "topic-coherence" },
   { label: "Community network explorer", value: "community-network" },
   { label: "OPet breed classifier walkthrough", value: "opet-breed-classifier", height: 510 },
